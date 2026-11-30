@@ -21,7 +21,7 @@ La Fase F1 del backend (`NalunPos-Api` `739ca75`) liberó el contrato de autenti
 
 ### 2.2 Cookie de refresh real
 
-- Nombre y atributos emitidos por el backend: `nalunpos_rt` con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/api/v1/auth`.
+- Nombre y atributos emitidos por el backend: `nalunpos_rt` con `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth` y `Secure` siempre salvo en el entorno `Development` (mismo criterio que el backend).
 - El refresh token rota en cada uso. Solo el backend la crea, rota o elimina.
 - `POST /api/v1/auth/login`, `/refresh` y `/logout` son endpoints anónimos y se invocan con `withCredentials: true`; en el login es obligatorio para aceptar el `Set-Cookie`.
 

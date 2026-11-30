@@ -58,7 +58,8 @@ Este documento define las reglas de ingeniería, invariantes arquitectónicos, c
 7. **Prohibido el Uso de `console.*` en Código de Producción:**
    - La telemetría se procesa mediante interceptores (`correlationIdInterceptor`) y el modelo estructurado `AppError`. No dejes trazas de depuración en commits.
 8. **Aislamiento Absoluto de Storage Web:**
-   - `sessionStorage` y `localStorage` están **prohibidos en todo el código** de producción y pruebas. La sesión vive solo en memoria (`AuthService`, ADR 0012) y el refresh token reside en una cookie `HttpOnly` gestionada exclusivamente por el backend. ESLint bloquea ambos globals sin excepción para `libs/shared/auth`.
+   - `sessionStorage` y `localStorage` están **prohibidos en todo el código** de producción y en la lógica de pruebas. La sesión vive solo en memoria (`AuthService`, ADR 0012) y el refresh token reside en una cookie `HttpOnly` gestionada exclusivamente por el backend. ESLint bloquea ambos globals sin excepción para `libs/shared/auth`.
+   - **Excepción acotada a E2E:** los specs de Playwright pueden leer `sessionStorage`/`localStorage` únicamente para **afirmar que no contienen tokens**; nunca deben escribirlos ni usarlos para persistir la sesión.
 9. **Cero Módulos Obsoletos de Angular:**
    - Queda vetado el uso de `CommonModule`, `NgIf`, `NgFor`, `NgClass`, `NgStyle` o `NgSwitch`. Se exige 100% de sintaxis nativa de control de flujo (`@if`, `@for`, `@switch`, `@defer`) y componentes Standalone con `ChangeDetectionStrategy.OnPush`.
 10. **Rutas de Backend Siempre bajo `/api/v1/`:**
@@ -229,16 +230,18 @@ Cualquier cambio estructural, introducción de una nueva librería, alteración 
 El estado con cifras y fecha vigente está detallado en [`docs/STATUS.md`](./docs/STATUS.md):
 
 1. **Cobertura Real por Zonas (`npx vitest run --coverage`):**
-   - **Métricas Globales del Monorepo:** 45.76% de líneas (246 pruebas en 29 suites pasando al 100%).
-   - **Zona de Librerías Core (`libs/shared/*`):** **95.51% de líneas** (511/535 líneas cubiertas):
+   - **Métricas Globales del Monorepo:** 46.86% de líneas (308 pruebas en 35 suites pasando al 100%; 651/1389 líneas, 730/1552 stmts, 339/717 ramas, 184/419 funciones).
+   - **Zona de Librerías Core (`libs/shared/*`):** **95.75% de líneas** (541/565 líneas cubiertas):
      - `libs/shared/util`: **100.00% líneas** (32/32 líneas, 39/39 stmts, 3/3 funciones).
-     - `libs/shared/auth`: **100.00% líneas** (147/147 líneas, 153/153 stmts, 31/31 funciones; 100% en `user-role.model.ts`, `user-session.model.ts`, `auth.service.ts` y `auth.guards.ts`).
-     - `libs/shared/data-access`: **98.13% líneas** (105/107 líneas, 110/112 stmts, 31/31 funciones).
+     - `libs/shared/auth`: **100.00% líneas** (194/194 líneas, 208/208 stmts, 56/56 funciones; 99.29% ramas).
+     - `libs/shared/data-access`: **97.78% líneas** (88/90 líneas, 92/94 stmts, 25/25 funciones).
      - `libs/shared/ui`: **91.16% líneas** (227/249 líneas, 264/286 stmts, 62/65 funciones).
-   - **Zona de Aplicaciones (`apps/*`):** **12.94% de líneas** (105/811 líneas cubiertas):
+   - **Zona de Aplicaciones (`apps/*`):** **13.35% de líneas** (110/824 líneas cubiertas):
      - La mayor parte de vistas operativas y componentes en `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` carecen de tests unitarios de componente, lo que constituye la deuda prioritaria a saldar en la **Fase 1** del frontend.
 2. **Autenticación Zero-Trust (ADR 0012) — RESUELTO (2026-11-26):**
-   - El access token vive solo en memoria (`AuthService`) y el refresh token en la cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth` `nalunpos_rt`. El arranque se restaura con `POST /api/v1/auth/refresh` a través de `SessionRefreshCoordinator` (single-flight por pestaña + Web Locks `nalunpos-session-refresh`), sin `/auth/me` y sin storage local. El logout limpia memoria, navega a `/login` y revoca la cookie de forma no bloqueante; si la revocación falla, la cookie sobrevive hasta su expiración.
+   - El access token vive solo en memoria (`AuthService`) y el refresh token en la cookie `HttpOnly; SameSite=Strict; Path=/api/v1/auth` `nalunpos_rt`, con `Secure` siempre salvo en `Development` (mismo criterio que el backend). El arranque se restaura con `POST /api/v1/auth/refresh` a través de `SessionRefreshCoordinator` (single-flight por pestaña + Web Locks `nalunpos-session-refresh`), sin `/auth/me` y sin storage local. El logout limpia memoria, navega a `/login` y revoca la cookie de forma no bloqueante; si la revocación falla, la cookie sobrevive hasta su expiración.
+   - **Smoke real manual:** `e2e/real/session-real.smoke.spec.ts` valida login → recarga con refresh → ruta protegida → logout → refresh posterior fallido desde los orígenes `4200` y `4201`; mide 1 `POST /auth/refresh` por recarga y 0 respuestas 429. No se ejecuta en CI.
+   - **Uso de storage en E2E:** los E2E con mocks y el smoke real inspeccionan `sessionStorage`/`localStorage` únicamente para **afirmar su ausencia** de tokens; jamás los usan para persistir la sesión.
 3. **Deuda de Landing Page:**
    - La etiqueta `scope:landing` está reservada en las reglas de ESLint, pero la aplicación correspondiente aún no ha sido generada en `apps/`.
 4. **Tipado `any` en Pruebas Unitarias de UI:**
@@ -254,8 +257,8 @@ El estado con cifras y fecha vigente está detallado en [`docs/STATUS.md`](./doc
      - `src/Pos.Infrastructure/Authentication/AuthUserLookup.cs:58-83` y `JwtTokenGenerator.cs:27-91`: Exigen `(SuperAdminRoleId, TenantId == null)` para plataforma y fallan cerrado ante cualquier inconsistencia o colisión de nombres reservados.
    - **Evidencia en Frontend (`NalunPos-Front`, [`ADR 0015`](./docs/architecture/adr/0015-fail-closed-session-role-contract.md)):**
      - [`libs/shared/auth/src/models/user-role.model.ts:6-43`](./libs/shared/auth/src/models/user-role.model.ts#L6-L43): Define `EMPTY_GUID`, `PLATFORM_ROLES`, `TENANT_ROLES`, `USER_ROLES`, `isNonEmptyIdentifier`, `isUserRole` e `isRoleTenantCoherent`.
-     - [`libs/shared/auth/src/models/user-session.model.ts:16-145`](./libs/shared/auth/src/models/user-session.model.ts#L16-L145): Constructor `private` (`L17-25`), `isSuperAdmin` (`L31-33`) y pipeline único fail-closed (`fromAuthResponse`, `fromStoredSession`, `validateAndCreate`) sin fallback a `'SuperAdmin'` ni roles legacy.
-     - [`libs/shared/auth/src/services/auth.service.ts:57-74`](./libs/shared/auth/src/services/auth.service.ts#L57-L74): Rechaza respuestas inválidas con `AUTH_INVALID_SESSION` (401) sin persistir sesión, y `restoreSessionFromStorage` (`L90-109`) purga registros inválidos.
+     - [`libs/shared/auth/src/models/user-session.model.ts:16-112`](./libs/shared/auth/src/models/user-session.model.ts#L16-L112): Constructor `private` (`L17-25`), `isSuperAdmin` (`L31-33`) y pipeline único fail-closed (`fromAuthResponse`, `validateAndCreate`) sin fallback a `'SuperAdmin'` ni roles legacy.
+     - [`libs/shared/auth/src/services/auth.service.ts:46-93`](./libs/shared/auth/src/services/auth.service.ts#L46-L93): Rechaza respuestas inválidas de login y refresh con `AUTH_INVALID_SESSION` (401) sin persistir sesión.
      - [`libs/shared/auth/src/guards/auth.guards.ts:35-57`](./libs/shared/auth/src/guards/auth.guards.ts#L35-L57): `roleGuard` valida `isUserRole` e `isRoleTenantCoherent` (defensa en profundidad) redirigiendo a `/forbidden`.
      - [`apps/NalunPos-Admin-Web/src/app/app.routes.ts:23-60`](./apps/NalunPos-Admin-Web/src/app/app.routes.ts#L23-L60) y [`apps/NalunPos-Web/src/app/app.routes.ts:25-90`](./apps/NalunPos-Web/src/app/app.routes.ts#L25-L90): Aplican `canActivate: [authGuard, roleGuard(PLATFORM_ROLES)]` y `canActivate: [authGuard, roleGuard(TENANT_ROLES)]` en los layouts protegidos, verificados por E2E en [`e2e/nalunpos-web.smoke.spec.ts`](./e2e/nalunpos-web.smoke.spec.ts) y [`e2e/nalunpos-admin-web.smoke.spec.ts`](./e2e/nalunpos-admin-web.smoke.spec.ts).
 8. **Generación determinista de tipos desde OpenAPI v1 y prevención de deriva — RESUELTO (100% Cerrado — 2026-11-13):**
