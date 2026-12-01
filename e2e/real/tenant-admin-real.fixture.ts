@@ -29,6 +29,8 @@ export const test = base.extend<Record<string, never>, { tenantAdmin: TenantAdmi
   tenantAdmin: [
     async ({}, use) => {
       const api = await apiRequest.newContext({ baseURL: REAL_API_URL });
+      let tenantId: string | undefined;
+      let authorization: { Authorization: string } | undefined;
       try {
         const suffix = randomBytes(8).toString('hex');
         const adminEmail = `tenant-admin-${suffix}@e2e.local`;
@@ -44,7 +46,7 @@ export const test = base.extend<Record<string, never>, { tenantAdmin: TenantAdmi
         }
 
         const { token } = (await loginResponse.json()) as SuperAdminLoginResponse;
-        const authorization = { Authorization: `Bearer ${token}` };
+        authorization = { Authorization: `Bearer ${token}` };
 
         const createResponse = await api.post('/api/v1/platform/tenants', {
           headers: authorization,
@@ -66,26 +68,49 @@ export const test = base.extend<Record<string, never>, { tenantAdmin: TenantAdmi
           );
         }
 
-        const tenantId = (await createResponse.json()) as string;
-        if (tenantId.length === 0) {
+        const createdTenantId = (await createResponse.json()) as string;
+        if (createdTenantId.length === 0) {
           throw new Error('POST /platform/tenants no devolvió un TenantId válido.');
         }
+        tenantId = createdTenantId;
 
-        const activateResponse = await api.patch(`/api/v1/platform/tenants/${tenantId}/status`, {
-          headers: authorization,
-          data: { isActive: true },
-        });
+        const activateResponse = await api.patch(
+          `/api/v1/platform/tenants/${createdTenantId}/status`,
+          {
+            headers: authorization,
+            data: { isActive: true },
+          },
+        );
         if (activateResponse.status() !== 200) {
           throw new Error(
-            `Activación del tenant ${tenantId} falló (${activateResponse.status()}): ${await activateResponse.text()}`,
+            `Activación del tenant ${createdTenantId} falló (${activateResponse.status()}): ${await activateResponse.text()}`,
           );
         }
 
         console.log(
-          `[real-setup] TenantAdmin aprovisionado: ${adminEmail}; tenantId=${tenantId}; password=(no registrada)`,
+          `[real-setup] TenantAdmin aprovisionado: ${adminEmail}; tenantId=${createdTenantId}; password=(no registrada)`,
         );
-        await use({ email: adminEmail, password: adminPassword, tenantId });
+        await use({ email: adminEmail, password: adminPassword, tenantId: createdTenantId });
       } finally {
+        if (tenantId !== undefined && authorization !== undefined) {
+          try {
+            const deactivateResponse = await api.patch(
+              `/api/v1/platform/tenants/${tenantId}/status`,
+              { headers: authorization, data: { isActive: false } },
+            );
+            if (deactivateResponse.status() !== 200) {
+              console.warn(
+                `[real-setup] No se pudo desactivar el tenant ${tenantId} (${deactivateResponse.status()}): ${await deactivateResponse.text()}`,
+              );
+            } else {
+              console.log(`[real-setup] Tenant desactivado: tenantId=${tenantId}`);
+            }
+          } catch (error) {
+            console.warn(
+              `[real-setup] Error al desactivar el tenant ${tenantId}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          }
+        }
         await api.dispose();
       }
     },

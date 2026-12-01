@@ -60,7 +60,7 @@ En modo real, Playwright levanta (o reutiliza) **`NalunPos-Web` en `4200`** y **
 
 ### 4.1 Aprovisionamiento real del TenantAdmin
 
-El fixture usa exclusivamente los endpoints de producción de la API; no agrega seeders ni modifica el repositorio de la API. Tras crear el tenant lo activa con el endpoint real de estado, requisito para que el usuario pueda autenticarse. El fixture es worker-scoped: el tenant se crea una sola vez por ejecución del proyecto y sus credenciales permanecen en memoria.
+El fixture usa exclusivamente los endpoints de producción de la API; no agrega seeders ni modifica el repositorio de la API. Tras crear el tenant lo activa con el endpoint real de estado, requisito para que el usuario pueda autenticarse. El fixture es worker-scoped: el tenant se crea una sola vez por ejecución del proyecto y sus credenciales permanecen en memoria. Al finalizar el worker lo desactiva con el mismo endpoint (`isActive: false`) dentro de `finally`; si la desactivación falla, se registra un aviso y nunca se enmascara el resultado de la prueba.
 
 ### 4.2 Límite de peticiones de autenticación
 
@@ -92,6 +92,6 @@ La rotación se verifica comparando el valor completo de la cookie antes y despu
 ## 6. Alcance y límites
 
 - El smoke real es **manual y fuera de CI**; CI conserva los 15 E2E con mocks.
-- No modifica `package.json` ni el lockfile.
-- No altera el código ni la configuración de la API ni el rate limit; el único efecto en datos es el tenant de prueba único creado por los endpoints reales.
+- El smoke no modifica `package.json` ni el lockfile.
+- No altera el código ni la configuración de la API ni el rate limit; el único efecto en datos es el tenant de prueba único creado por los endpoints reales, que el fixture desactiva al finalizar el worker.
 - Los E2E no usan storage para persistir sesión: solo lo leen para afirmar que no contiene tokens.

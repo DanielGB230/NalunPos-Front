@@ -2,7 +2,7 @@
 
 **Fecha de Actualización:** 2026-12-01  
 **Rama Base:** `main`  
-**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contrato de Roles, Tipos OpenAPI v1, Prevención de Deriva y Smoke Real de Sesión F1.H.5)
+**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contrato de Roles, Tipos OpenAPI v1, Prevención de Deriva, Smoke Real de Sesión F1.H.5 y Corrección del Advisory `cross-spawn` F1.H.6)
 
 Este documento refleja el estado real, empírico y verificable del frontend de NalunPos (`NalunPos-Front`). Toda métrica, cifra de cobertura, tamaño de bundle y resultado de seguridad proviene de ejecuciones directas realizadas en el entorno de integración continua y desarrollo.
 
@@ -69,10 +69,10 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 ### 2.4 Auditoría de Seguridad de Dependencias (`npm audit`)
 
 - **`npm audit --audit-level=high`:** **0 vulnerabilidades** de severidad alta o crítica (código de salida: 0).
-- **`npm audit` (completo):** 18 vulnerabilidades de severidad moderada asociadas a `minimatch 7.0.0 - 11.0.0` (GHSA-g3hv-75wg-m249: potencial DoS por amplificación de globparts).
-  - Árbol de dependencias afectado: exclusivamente herramientas de desarrollo (`@nx/devkit`, `@nx/angular`, `@nx/eslint`, `@nx/playwright`, `@typescript-eslint/parser`, etc.).
-  - Presencia en producción: **Cero**. Ni `minimatch` ni `@nx/*` se incluyen en los bundles de producción distribuidos en `dist/apps/*/browser/`.
-  - Acción requerida: mantener sin cambios destructivos hasta que el equipo de Nx publique versiones compatibles sin forzar regresión a `nx@17.2.8`.
+- **`cross-spawn` (GHSA-ghv9-86vm-4v8m) — RESUELTO:** actualizado de `7.0.6` a `7.1.2` el **2026-12-01**. El diff del lockfile es una única entrada (`version`, `resolved` e `integrity`); dependencias y `engines` son idénticos. No se modificó `package.json` ni se elevaron Nx, ESLint o Angular.
+- **`npm audit` (completo):** 18 vulnerabilidades de severidad moderada asociadas a `minimatch 7.0.0 - 11.0.0` (GHSA-g3hv-75wg-m249: potencial DoS por amplificación de globparts). Deuda consciente documentada en la sección 3.9.
+  - Árbol de dependencias afectado: exclusivamente herramientas de desarrollo (`@nx/devkit`, `@nx/angular`, `@nx/eslint`, `@nx/playwright`, `@typescript-eslint/*`, `nx`).
+  - Presencia en producción: **Cero**. Ni `minimatch` ni `@nx/*` se incluyen en los bundles de producción distribuidos en `dist/apps/*/browser/`; `npm audit --omit=dev` devuelve 0 vulnerabilidades.
 
 ---
 
@@ -129,3 +129,10 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
   - `libs/shared/data-access/src/generated/openapi.types.ts`: Tipos exportados vía `@nalunpos/shared/data-access` (excluido de cobertura V8 al ser 100% definiciones de tipos sin sentencias runtime).
   - `libs/shared/auth/src/interfaces/auth-openapi-contract.test-d.ts`: Suite de pruebas estáticas con `expectTypeOf` de Vitest Typecheck (`npm run test:types`) garantizando compatibilidad de `LoginRequest`, `AuthResponse`, `WarehouseDto` y `CreateWarehouseRequest`.
   - Scripts `api:types` y `api:types:check` en `package.json` integrados en el pipeline de CI (`.github/workflows/ci.yml`).
+
+### 9. Avisos Moderados de `minimatch` en Tooling — **DEUDA CONSCIENTE (2026-12-01)**
+
+- **Estado:** 18 avisos moderados (`GHSA-g3hv-75wg-m249`) que `npm audit` mantiene visibles; `npm audit --audit-level=high` y `npm audit --omit=dev` pasan con código de salida 0.
+- **Causa raíz:** `minimatch 7.0.0 - 11.0.0` es transitiva de la línea actual de Nx (`@nx/devkit`, `@nx/angular`, `@nx/eslint`, `@nx/playwright`, `nx`) y de `@typescript-eslint/*`. Las versiones que incorporan `minimatch` corregido requieren un salto mayor de Nx/ESLint, fuera del alcance de F1.H.6.
+- **Impacto:** exclusivamente tooling de desarrollo; no se distribuye en los bundles de producción ni en runtime.
+- **Acción de seguimiento:** planificar la actualización coordinada de Nx/ESLint (sin `--force` y con la suite completa como red de seguridad) en una fase propia. Mientras tanto, la deuda permanece documentada y visible en CI, sin ocultarla ni relajar el umbral de auditoría.
