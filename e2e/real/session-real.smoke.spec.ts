@@ -3,9 +3,9 @@
 // Solo se ejecuta con E2E_REAL=1 y credenciales por variables de entorno.
 // La suite por defecto (npm run e2e) no incluye este proyecto ni este archivo.
 //
-// Se ejecuta desde los dos orígenes permitidos (4200 y 4201), ambos sirviendo
-// NalunPos-Admin-Web: el único usuario sembrado en la API de desarrollo es
-// SuperAdmin y NalunPos-Web exige un rol de tenant.
+// Se ejecuta desde 4201 sirviendo NalunPos-Admin-Web con el SuperAdmin existente.
+// El origen 4200 queda reservado para NalunPos-Web y su TenantAdmin aprovisionado
+// por API en e2e/real/web-session-real.smoke.spec.ts.
 //
 // Se agrupan los casos en dos pruebas porque NalunPos-Api limita login/refresh/
 // logout a 10 peticiones por minuto y por IP (AuthPolicy): cuatro pruebas
@@ -196,7 +196,9 @@ test.describe('Sesión real contra NalunPos-Api (cookie HttpOnly cross-origin)',
       await expect(page.locator('#email-input')).toBeVisible();
     });
 
-    await recorder.print('4200/4201 · login → recarga → ruta protegida → logout → refresh fallido');
+    await recorder.print(
+      'Admin-Web 4201 · login → recarga → ruta protegida → logout → refresh fallido',
+    );
     expect(recorder.rateLimitCount()).toBe(0);
   });
 
@@ -262,7 +264,7 @@ test.describe('Sesión real contra NalunPos-Api (cookie HttpOnly cross-origin)',
       await expect(page).not.toHaveURL(/\/login/);
     });
 
-    await recorder.print('4200/4201 · F5 con refresh y 401 protegido con reintento único');
+    await recorder.print('Admin-Web 4201 · F5 con refresh y 401 protegido con reintento único');
     expect(recorder.rateLimitCount()).toBe(0);
   });
 });

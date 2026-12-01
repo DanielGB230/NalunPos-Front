@@ -1,8 +1,8 @@
 # Estado Vivo del Monorepo (STATUS)
 
-**Fecha de Actualización:** 2026-11-30  
+**Fecha de Actualización:** 2026-12-01  
 **Rama Base:** `main`  
-**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contrato de Roles, Tipos OpenAPI v1, Prevención de Deriva y Smoke Real de Sesión F1.H.4)
+**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contrato de Roles, Tipos OpenAPI v1, Prevención de Deriva y Smoke Real de Sesión F1.H.5)
 
 Este documento refleja el estado real, empírico y verificable del frontend de NalunPos (`NalunPos-Front`). Toda métrica, cifra de cobertura, tamaño de bundle y resultado de seguridad proviene de ejecuciones directas realizadas en el entorno de integración continua y desarrollo.
 
@@ -10,16 +10,16 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 ## 1. Resumen Ejecutivo: Hecho / Deuda / Pendiente
 
-| Dimensión                                   | Estado Actual | Detalle Técnico                                                                                                                   |
-| :------------------------------------------ | :-----------: | :-------------------------------------------------------------------------------------------------------------------------------- |
-| **Arquitectura de Monorepo (Nx)**           |   Completo    | Angular 22, Tailwind CSS v4, Signals y Signal Forms, ESLint 9 Flat Config.                                                        |
-| **Políticas de Seguridad y CSP**            |   Completo    | Estrategia fail-closed, `verify:csp` en CI, SHA-256 en Beasties, segregación de entornos.                                         |
-| **Pruebas Unitarias (Vitest)**              |    Parcial    | 308 tests pasando en 35 suites (100% éxito); `libs/shared/*` con 95.75% líneas (`libs/shared/auth` 100.00%), `apps/*` en 13.35%.  |
-| **Pruebas End-to-End (Playwright)**         |   Completo    | 15 tests E2E con mocks en CI + smoke real manual (2 tests × orígenes 4200 y 4201) contra `NalunPos-Api` local.                    |
-| **Budgets de Producción**                   |   Completo    | `NalunPos-Admin-Web`: 455.45 kB; `NalunPos-Web`: 460.26 kB (ambos bajo el budget de 500 kB).                                      |
-| **Auditoría de Vulnerabilidades**           |  Controlado   | 0 vulnerabilidades altas/críticas; 18 moderadas en devDependencies de tooling.                                                    |
-| **Contrato de Roles (Backend ↔ Frontend)** | **RESUELTO**  | **100% Cerrado (2026-11-12):** Roles canónicos + fail-closed (`ADR 0023` backend / `ADR 0015` frontend).                          |
-| **Contrato OpenAPI v1 y Tipos Tipados**     | **RESUELTO**  | **100% Cerrado (2026-11-13):** Snapshot determinista `openapi.v1.json`, tipos generados sin deriva (`api:types:check`), ADR 0016. |
+| Dimensión                                   | Estado Actual | Detalle Técnico                                                                                                                                                      |
+| :------------------------------------------ | :-----------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Arquitectura de Monorepo (Nx)**           |   Completo    | Angular 22, Tailwind CSS v4, Signals y Signal Forms, ESLint 9 Flat Config.                                                                                           |
+| **Políticas de Seguridad y CSP**            |   Completo    | Estrategia fail-closed, `verify:csp` en CI, SHA-256 en Beasties, segregación de entornos.                                                                            |
+| **Pruebas Unitarias (Vitest)**              |    Parcial    | 308 tests pasando en 35 suites (100% éxito); `libs/shared/*` con 95.75% líneas (`libs/shared/auth` 100.00%), `apps/*` en 13.35%.                                     |
+| **Pruebas End-to-End (Playwright)**         |   Completo    | 15 tests E2E con mocks en CI + smoke real manual (`NalunPos-Web` con TenantAdmin en 4200 y `NalunPos-Admin-Web` con SuperAdmin en 4201) contra `NalunPos-Api` local. |
+| **Budgets de Producción**                   |   Completo    | `NalunPos-Admin-Web`: 455.45 kB; `NalunPos-Web`: 460.26 kB (ambos bajo el budget de 500 kB).                                                                         |
+| **Auditoría de Vulnerabilidades**           |  Controlado   | 0 vulnerabilidades altas/críticas; 18 moderadas en devDependencies de tooling.                                                                                       |
+| **Contrato de Roles (Backend ↔ Frontend)** | **RESUELTO**  | **100% Cerrado (2026-11-12):** Roles canónicos + fail-closed (`ADR 0023` backend / `ADR 0015` frontend).                                                             |
+| **Contrato OpenAPI v1 y Tipos Tipados**     | **RESUELTO**  | **100% Cerrado (2026-11-13):** Snapshot determinista `openapi.v1.json`, tipos generados sin deriva (`api:types:check`), ADR 0016.                                    |
 
 ---
 
@@ -51,10 +51,10 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
   - `e2e/nalunpos-web.smoke.spec.ts`: 10 tests (carga de login sin errores, verificación de CSP, validación de formulario vacío, autenticación `Cajero` mock con redirección a `/dashboard`, restauración de sesión tras F5 con `POST /auth/refresh`, logout real con `POST /auth/logout` y retorno a `/login`, rechazo fail-closed en `/login` ante rol no canónico sin crear sesión, redirección a `/forbidden` cuando `SuperAdmin` accede al layout de `NalunPos-Web`, reintento único tras un 401 protegido y redirección a `/login` cuando el refresh falla).
   - `e2e/nalunpos-admin-web.smoke.spec.ts`: 5 tests (carga sin errores, verificación estricta de CSP, validación de campos, autenticación `SuperAdmin` mock con redirección a `/dashboard`, y redirección a `/forbidden` cuando un rol de tenant accede al layout de `NalunPos-Admin-Web`).
   - Los E2E inspeccionan `sessionStorage`/`localStorage` únicamente para **afirmar su ausencia** de tokens; nunca los usan para persistir la sesión.
-- **Smoke real manual (fuera de CI):** `e2e/real/session-real.smoke.spec.ts`, 2 pruebas por origen (`4200` y `4201`), sin mocks de red contra `NalunPos-Api` local:
-  - Secuencia: login → recarga con refresh (cookie rotada) → ruta protegida `/tenants` → logout 204 → recarga posterior con refresh 401.
-  - Medición verificada: **1 `POST /api/v1/auth/refresh` por recarga** y **0 respuestas 429** (AuthPolicy 10/min por IP).
-  - Ambos orígenes sirven `NalunPos-Admin-Web` porque el único usuario sembrado es `SuperAdmin` y `NalunPos-Web` exige rol de tenant.
+- **Smoke real manual (fuera de CI):** sin mocks de red contra `NalunPos-Api` local:
+  - `e2e/real/web-session-real.smoke.spec.ts` (1 prueba, `NalunPos-Web` en `4200`): el fixture `tenant-admin-real.fixture.ts` crea y activa un tenant con datos únicos mediante los endpoints reales de plataforma; secuencia login `TenantAdmin` → recarga con refresh (cookie rotada) → ruta protegida `/categorias` → logout 204 → recarga posterior con refresh 401. La contraseña generada nunca se imprime ni se persiste.
+  - `e2e/real/session-real.smoke.spec.ts` (2 pruebas, `NalunPos-Admin-Web` en `4201`): conserva la secuencia SuperAdmin login → recarga con refresh → ruta protegida `/tenants` → logout 204 → refresh 401, más el reintento único tras un 401 protegido.
+  - Medición verificada en ambos: **1 `POST /api/v1/auth/refresh` por recarga** y **0 respuestas 429** (AuthPolicy 10/min por IP).
 
 ### 2.3 Tamaños de Bundles de Producción (`npx nx run-many -t build -c production --skip-nx-cache`)
 
@@ -88,7 +88,7 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 - **Estado:** **RESUELTO.** La sesión vive solo en memoria y el refresh token en la cookie `HttpOnly` `nalunpos_rt` con `SameSite=Strict`, `Path=/api/v1/auth` y `Secure` siempre salvo en `Development` (mismo criterio que el backend). El arranque se restaura con `POST /api/v1/auth/refresh` mediante `SessionRefreshCoordinator` (single-flight + Web Locks), sin `/auth/me` y sin storage local.
 - **Pendiente separado:** el endpoint de permisos efectivos `GET /api/v1/auth/permissions` no forma parte de F1.H.4 y queda sujeto a nueva planificación.
-- **Evidencia:** smoke real manual en `e2e/real/session-real.smoke.spec.ts` desde `http://localhost:4200` y `http://localhost:4201` contra la API local.
+- **Evidencia:** smoke real manual de `NalunPos-Web` con TenantAdmin aprovisionado por API en `e2e/real/web-session-real.smoke.spec.ts` (`4200`) y de `NalunPos-Admin-Web` con SuperAdmin en `e2e/real/session-real.smoke.spec.ts` (`4201`), contra la API local.
 
 ### 3. Aplicación `NalunPos-Landing`
 

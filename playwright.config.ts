@@ -35,12 +35,12 @@ export default defineConfig({
     ...(isRealSmokeRun
       ? [
           {
-            name: 'NalunPos-Admin-Real-4200',
+            name: 'NalunPos-Web-Real-4200',
             use: {
               ...devices['Desktop Chrome'],
               baseURL: 'http://localhost:4200',
             },
-            testMatch: /real\/.*\.smoke\.spec\.ts/,
+            testMatch: /real\/web-session-real\.smoke\.spec\.ts/,
           },
           {
             name: 'NalunPos-Admin-Real-4201',
@@ -48,21 +48,20 @@ export default defineConfig({
               ...devices['Desktop Chrome'],
               baseURL: 'http://localhost:4201',
             },
-            testMatch: /real\/.*\.smoke\.spec\.ts/,
+            testMatch: /real\/session-real\.smoke\.spec\.ts/,
           },
         ]
       : []),
   ],
   // El smoke real usa el build de desarrollo: el CSP de producción solo permite
   // el origen canónico y bloquearía la API local. El CSP de index.dev.html admite
-  // http://localhost:* y https://localhost:*.
-  // Ambos orígenes permitidos (4200 y 4201) sirven NalunPos-Admin-Web: el único
-  // usuario sembrado en la API de desarrollo es SuperAdmin y NalunPos-Web exige
-  // un rol de tenant, por lo que allí el login terminaría en /forbidden.
+  // http://localhost:* y https://localhost:* en ambas aplicaciones, sin relajar producción.
+  // En modo real 4200 sirve NalunPos-Web (TenantAdmin aprovisionado por el fixture)
+  // y 4201 mantiene NalunPos-Admin-Web con el usuario SuperAdmin existente.
   webServer: isRealSmokeRun
     ? [
         {
-          command: 'npx nx run NalunPos-Admin-Web:serve --port=4200',
+          command: 'npx nx run NalunPos-Web:serve --port=4200',
           url: 'http://localhost:4200',
           reuseExistingServer: !process.env['CI'],
           timeout: 180 * 1000,

@@ -4,12 +4,12 @@ Procedimiento manual para validar el ciclo de sesión del frontend contra una AP
 
 ## 1. Qué valida
 
-`e2e/real/session-real.smoke.spec.ts` ejecuta dos pruebas agrupadas:
+El modo real tiene dos proyectos independientes:
 
-1. Login real → recarga con `POST /api/v1/auth/refresh` (cookie `nalunpos_rt` rotada) → navegación a una ruta protegida → logout `204` → recarga posterior cuyo refresh devuelve `401`.
-2. Recarga en ruta protegida con refresh `200` → `401` protegido que dispara un refresh real y un único reintento `200`.
+1. **`NalunPos-Web-Real-4200`** (`e2e/real/web-session-real.smoke.spec.ts`): su fixture (`e2e/real/tenant-admin-real.fixture.ts`) inicia sesión como SuperAdmin, crea un tenant con `POST /api/v1/platform/tenants`, lo activa con `PATCH /api/v1/platform/tenants/{id}/status` y usa el `TenantAdmin` resultante. La prueba ejecuta login → recarga con `POST /api/v1/auth/refresh` (cookie `nalunpos_rt` rotada) → ruta protegida `/categorias` → logout `204` → recarga posterior cuyo refresh devuelve `401`.
+2. **`NalunPos-Admin-Real-4201`** (`e2e/real/session-real.smoke.spec.ts`): conserva el smoke de SuperAdmin. Login real → recarga con refresh → ruta protegida `/tenants` → logout `204` → refresh posterior `401`; además, un `401` protegido dispara un refresh real y un único reintento `200`.
 
-Además comprueba que:
+Ambos comprueban que:
 
 - La cookie `nalunpos_rt` es `HttpOnly`, `SameSite=Strict` y `Path=/api/v1/auth`.
 - `document.cookie` no expone la cookie y el storage no contiene tokens (se inspecciona solo para afirmar su ausencia).
@@ -41,6 +41,8 @@ Además comprueba que:
 
 Sin las tres credenciales/variables el proyecto real se omite con un mensaje explícito.
 
+El correo, nombre y documento del tenant se generan con un sufijo aleatorio por corrida para evitar `Tenant.AlreadyExists` y `User.EmailAlreadyExists`; un `409` aborta el setup con el cuerpo de la respuesta. La contraseña del `TenantAdmin` se genera en memoria con `node:crypto`, cumple longitud/mayúscula/número/símbolo y **nunca se imprime ni se escribe en disco ni en el repositorio**.
+
 ## 4. Ejecución
 
 ```powershell
@@ -50,19 +52,19 @@ $env:E2E_REAL_EMAIL='admin@nalunpos.com'
 $env:E2E_REAL_PASSWORD='<contraseña-local>'
 $env:E2E_REAL_API_URL='http://localhost:5073'
 
+npx playwright test --project=NalunPos-Web-Real-4200
 npx playwright test --project=NalunPos-Admin-Real-4201
-npx playwright test --project=NalunPos-Admin-Real-4200
 ```
 
-Playwright levanta (o reutiliza) `NalunPos-Admin-Web` en modo desarrollo en los puertos `4200` y `4201`. El build de desarrollo se usa porque el CSP de producción solo permite el origen canónico y bloquearía la API local.
+En modo real, Playwright levanta (o reutiliza) **`NalunPos-Web` en `4200`** y **`NalunPos-Admin-Web` en `4201`**, ambos en modo desarrollo. El build de desarrollo se usa porque el CSP de producción solo permite el origen canónico y bloquearía la API local; los dos `index.dev.html` ya comparten el mismo CSP con `http://localhost:*` y `https://localhost:*`, por lo que no se requiere ninguna excepción ni se relaja el CSP de producción.
 
-### 4.1 Por qué ambos orígenes sirven `NalunPos-Admin-Web`
+### 4.1 Aprovisionamiento real del TenantAdmin
 
-El único usuario sembrado en la base de desarrollo es `SuperAdmin` (`TenantId NULL`). `NalunPos-Web` (4200) aplica `roleGuard(TENANT_ROLES)` y redirigiría a `/forbidden`, por lo que no permitiría completar el ciclo de sesión. Servir la misma aplicación administrativa en `4200` y `4201` permite verificar la cookie cross-origin desde ambos orígenes permitidos sin inventar usuarios ni tocar la API.
+El fixture usa exclusivamente los endpoints de producción de la API; no agrega seeders ni modifica el repositorio de la API. Tras crear el tenant lo activa con el endpoint real de estado, requisito para que el usuario pueda autenticarse. El fixture es worker-scoped: el tenant se crea una sola vez por ejecución del proyecto y sus credenciales permanecen en memoria.
 
 ### 4.2 Límite de peticiones de autenticación
 
-`NalunPos-Api` aplica `AuthPolicy` con **10 peticiones por minuto y por IP** a login, refresh y logout. Cada prueba consume entre 3 y 5 peticiones. Por eso:
+`NalunPos-Api` aplica `AuthPolicy` con **10 peticiones por minuto y por IP** a login, refresh y logout. Cada prueba consume entre 3 y 5 peticiones y el setup del tenant añade un login de SuperAdmin. Por eso:
 
 - Las pruebas están agrupadas y no se paralelizan (`workers: 1`).
 - Los dos proyectos se ejecutan en invocaciones separadas, con al menos un minuto de diferencia, para no agotar la ventana.
@@ -73,12 +75,14 @@ El único usuario sembrado en la base de desarrollo es `SuperAdmin` (`TenantId N
 La salida incluye, por cada petición relevante, método, URL, estado, `Cookie` de la petición, `Authorization` y `Set-Cookie` de la respuesta. Todos los secretos se enmascaran salvo sus primeros 6 caracteres. Ejemplo:
 
 ```text
+[real-setup] TenantAdmin aprovisionado: tenant-admin-1a2b3c4d5e6f7890@e2e.local; tenantId=...; password=(no registrada)
 [real] POST http://localhost:5073/api/v1/auth/login -> 200
 [real]   request.cookie: (ausente)
 [real]   response.set-cookie: nalunpos_rt=5c56ec***; max-age=604801; path=/api/v1/auth; samesite=strict; httponly
 [real] POST http://localhost:5073/api/v1/auth/refresh -> 200
 [real]   request.cookie: nalunpos_rt=5c56ec***
 [real]   response.set-cookie: nalunpos_rt=bf6a46***; max-age=604801; path=/api/v1/auth; samesite=strict; httponly
+[real] GET http://localhost:5073/api/v1/categories?pageNumber=1&pageSize=10 -> 200
 [real] POST /auth/refresh contabilizados: 1
 [real] Respuestas 429: 0
 ```
@@ -89,5 +93,5 @@ La rotación se verifica comparando el valor completo de la cookie antes y despu
 
 - El smoke real es **manual y fuera de CI**; CI conserva los 15 E2E con mocks.
 - No modifica `package.json` ni el lockfile.
-- No altera la API, la base de datos ni el rate limit.
+- No altera el código ni la configuración de la API ni el rate limit; el único efecto en datos es el tenant de prueba único creado por los endpoints reales.
 - Los E2E no usan storage para persistir sesión: solo lo leen para afirmar que no contiene tokens.
