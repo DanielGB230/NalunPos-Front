@@ -3,8 +3,8 @@
 // =============================================================================
 
 import '@angular/compiler';
-import { describe, it, expect } from 'vitest';
-import { HttpRequest, HttpErrorResponse } from '@angular/common/http';
+import { describe, it, expect, vi } from 'vitest';
+import { HttpRequest, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { errorInterceptor } from './error.interceptor';
 import { throwError } from 'rxjs';
 import type { AppError } from '../models/app-error.model';
@@ -318,5 +318,73 @@ describe('errorInterceptor', () => {
 
     expect(capturedError?.code).toBe('HTTP_503');
     expect(capturedError?.status).toBe(503);
+  });
+
+  it('debe propagar Retry-After de un 429 en segundos', () => {
+    const req = new HttpRequest('POST', '/api/v1/auth/login');
+    const mockHttpError = new HttpErrorResponse({
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: new HttpHeaders({ 'Retry-After': '45' }),
+      error: {
+        title: 'Demasiadas solicitudes',
+        status: 429,
+        detail: 'Se ha superado el límite de peticiones permitido.',
+      },
+    });
+
+    let capturedError: AppError | undefined;
+    errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+      error: (err: AppError) => {
+        capturedError = err;
+      },
+    });
+
+    expect(capturedError?.status).toBe(429);
+    expect(capturedError?.retryAfterSeconds).toBe(45);
+  });
+
+  it('debe calcular Retry-After cuando llega como fecha HTTP', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    try {
+      const req = new HttpRequest('POST', '/api/v1/auth/login');
+      const mockHttpError = new HttpErrorResponse({
+        status: 429,
+        statusText: 'Too Many Requests',
+        headers: new HttpHeaders({ 'Retry-After': 'Thu, 01 Jan 2026 00:01:00 GMT' }),
+        error: null,
+      });
+
+      let capturedError: AppError | undefined;
+      errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+        error: (err: AppError) => {
+          capturedError = err;
+        },
+      });
+
+      expect(capturedError?.retryAfterSeconds).toBe(60);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('debe ignorar un Retry-After invalido', () => {
+    const req = new HttpRequest('POST', '/api/v1/auth/login');
+    const mockHttpError = new HttpErrorResponse({
+      status: 429,
+      statusText: 'Too Many Requests',
+      headers: new HttpHeaders({ 'Retry-After': 'no-es-un-numero' }),
+      error: null,
+    });
+
+    let capturedError: AppError | undefined;
+    errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+      error: (err: AppError) => {
+        capturedError = err;
+      },
+    });
+
+    expect(capturedError?.retryAfterSeconds).toBeUndefined();
   });
 });

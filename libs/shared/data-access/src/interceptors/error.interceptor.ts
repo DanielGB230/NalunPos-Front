@@ -19,6 +19,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 };
 
 function parseHttpError(error: HttpErrorResponse): AppError {
+  const retryAfterSeconds = parseRetryAfterSeconds(error.headers.get('Retry-After'));
+
   if (error.error && typeof error.error === 'object') {
     const problem = error.error as ProblemDetails;
     return {
@@ -26,6 +28,7 @@ function parseHttpError(error: HttpErrorResponse): AppError {
       message: problem.detail || problem.title || getFallbackMessage(error.status),
       status: error.status,
       details: problem.errors,
+      retryAfterSeconds,
     };
   }
 
@@ -33,7 +36,26 @@ function parseHttpError(error: HttpErrorResponse): AppError {
     code: `HTTP_${error.status}`,
     message: getFallbackMessage(error.status),
     status: error.status,
+    retryAfterSeconds,
   };
+}
+
+function parseRetryAfterSeconds(header: string | null): number | undefined {
+  if (header === null || header.trim() === '') {
+    return undefined;
+  }
+
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.ceil(seconds);
+  }
+
+  const retryAt = Date.parse(header);
+  if (Number.isNaN(retryAt)) {
+    return undefined;
+  }
+
+  return Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
 }
 
 function getFallbackMessage(status: number): string {
@@ -46,6 +68,8 @@ function getFallbackMessage(status: number): string {
       return 'No tienes permisos para realizar esta acción.';
     case 404:
       return 'El recurso solicitado no fue encontrado.';
+    case 429:
+      return 'Demasiadas solicitudes. Inténtalo de nuevo más tarde.';
     case 500:
       return 'Error interno del servidor. Por favor intenta más tarde.';
     case 0:

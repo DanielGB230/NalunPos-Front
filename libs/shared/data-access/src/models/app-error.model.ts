@@ -19,4 +19,6 @@ export interface AppError {
   readonly message: string;
   readonly status: number;
   readonly details?: Record<string, string[]>;
+  /** Segundos indicados por el servidor en `Retry-After` (429) para reintentar. */
+  readonly retryAfterSeconds?: number;
 }

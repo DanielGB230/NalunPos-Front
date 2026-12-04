@@ -90,19 +90,21 @@
         <div
           class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/3 border border-white/9 backdrop-blur-xl shadow-lg hover:border-[#aca0e7]/40 transition-colors"
         >
-          <span class="material-symbols-outlined text-[18px] text-[#aca0e7]">security</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-[#aca0e7]">security</span>
           <span class="font-mono text-xs text-[#dedaf4]">Cifrado AES-256</span>
         </div>
         <div
           class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/3 border border-white/9 backdrop-blur-xl shadow-lg hover:border-[#92aae7]/40 transition-colors"
         >
-          <span class="material-symbols-outlined text-[18px] text-[#92aae7]">sync_saved_locally</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-[#92aae7]"
+            >sync_saved_locally</span
+          >
           <span class="font-mono text-xs text-[#dbe6fb]">Sync Zero-Latency</span>
         </div>
         <div
           class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/3 border border-white/9 backdrop-blur-xl shadow-lg hover:border-emerald-400/40 transition-colors"
         >
-          <span class="material-symbols-outlined text-[18px] text-emerald-400">check_circle</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-emerald-400">check_circle</span>
           <span class="font-mono text-xs text-white">Alta Disponibilidad</span>
         </div>
       </div>
@@ -117,6 +119,7 @@
           >
             <svg
               viewBox="0 0 100 100"
+              aria-hidden="true"
               class="w-full h-full text-[#cabeff] drop-shadow-[0_0_8px_#aca0e7]"
               fill="currentColor"
             >
@@ -182,7 +185,7 @@
         <div
           class="w-7 h-7 rounded-xl bg-[#aca0e7]/10 border border-[#aca0e7]/25 flex items-center justify-center text-[#cabeff]"
         >
-          <span class="material-symbols-outlined text-[16px]">hub</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[16px]">hub</span>
         </div>
         <div class="flex flex-col text-left">
           <span class="text-[11px] font-display font-bold text-white tracking-wide">Multi-Tenant Autónomo</span>
@@ -210,7 +213,7 @@
                 class="w-9 h-9 rounded-xl bg-linear-to-br from-[#aca0e7] via-[#92aae7] to-[#605596] p-[1px] flex items-center justify-center shadow-lg shadow-[#aca0e7]/20"
               >
                 <div class="w-full h-full bg-[#0b0c10] rounded-[11px] flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[19px] text-[#cabeff]">token</span>
+                  <span aria-hidden="true" class="material-symbols-outlined text-[19px] text-[#cabeff]">token</span>
                 </div>
               </div>
               <div>
@@ -236,14 +239,21 @@
             <div
               class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold tracking-wide flex items-center justify-center gap-2 text-white bg-white/12 border border-white/16 shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
             >
-              <span class="material-symbols-outlined text-[17px] text-[#cabeff]">{{ config.portalIcon }}</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-[17px] text-[#cabeff]">{{
+                config.portalIcon
+              }}</span>
               <span class="font-display">{{ config.portalTitle }}</span>
             </div>
           </div>
         </div>
 
         <!-- Auth Form Signal Forms -->
-        <form (ngSubmit)="onSubmit()" class="flex flex-col gap-4 relative z-10" novalidate>
+        <form
+          (ngSubmit)="onSubmit()"
+          class="flex flex-col gap-4 relative z-10"
+          novalidate
+          [attr.aria-busy]="isLoading()"
+        >
           <!-- Tenant Identifier Field (opcional según config) -->
           @if (config.showTenantField) {
             <div class="flex flex-col gap-1.5 transition-all duration-300">
@@ -259,18 +269,20 @@
                 >
               </div>
               <div
-                class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border border-white/10 focus-within:border-[#aca0e7] rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner"
+                class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border border-white/10 focus-within:border-[#aca0e7] focus-within:ring-2 focus-within:ring-[#cabeff] focus-within:ring-offset-2 focus-within:ring-offset-[#0b0c10] rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner"
               >
                 <span
+                  aria-hidden="true"
                   class="material-symbols-outlined text-[#938f9b] group-focus-within:text-[#cabeff] text-lg mr-2.5 transition-colors"
                   >domain</span
                 >
                 <input
                   id="tenant-input"
                   type="text"
+                  autocomplete="organization"
                   [value]="tenantIdentifier()"
                   (input)="tenantIdentifier.set($any($event.target).value)"
-                  class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-600 focus:ring-0 p-0 font-medium"
+                  class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-400 focus:ring-0 p-0 font-medium"
                   placeholder="tu-empresa"
                 />
                 <span class="font-mono text-xs text-[#938f9b] select-none pl-2 border-l border-white/10"
@@ -288,10 +300,11 @@
               >{{ config.emailLabel }}</label
             >
             <div
-              class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner border-white/10 focus-within:border-[#aca0e7]"
+              class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner border-white/10 focus-within:border-[#aca0e7] focus-within:ring-2 focus-within:ring-[#cabeff] focus-within:ring-offset-2 focus-within:ring-offset-[#0b0c10]"
               [class.border-rose-500]="emailField().touched() && emailField().invalid()"
             >
               <span
+                aria-hidden="true"
                 class="material-symbols-outlined text-[#938f9b] group-focus-within:text-[#cabeff] text-lg mr-2.5 transition-colors"
                 >mail</span
               >
@@ -299,13 +312,16 @@
                 id="email-input"
                 type="email"
                 [formField]="emailField"
-                class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-600 focus:ring-0 p-0 font-medium"
+                class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-400 focus:ring-0 p-0 font-medium"
                 [placeholder]="config.emailPlaceholder"
-                autocomplete="email"
+                autocomplete="username"
+                aria-required="true"
+                [attr.aria-invalid]="emailField().touched() && emailField().invalid() ? 'true' : null"
+                [attr.aria-describedby]="emailField().touched() && emailField().invalid() ? 'email-error' : null"
               />
             </div>
             @if (emailField().touched() && emailField().invalid()) {
-              <p class="text-xs text-rose-400 px-1 font-mono" role="alert">
+              <p id="email-error" class="text-xs text-rose-400 px-1 font-mono" role="alert">
                 Por favor, ingresa un correo electrónico válido.
               </p>
             }
@@ -321,10 +337,11 @@
               >
             </div>
             <div
-              class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner border-white/10 focus-within:border-[#aca0e7]"
+              class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner border-white/10 focus-within:border-[#aca0e7] focus-within:ring-2 focus-within:ring-[#cabeff] focus-within:ring-offset-2 focus-within:ring-offset-[#0b0c10]"
               [class.border-rose-500]="passwordField().touched() && passwordField().invalid()"
             >
               <span
+                aria-hidden="true"
                 class="material-symbols-outlined text-[#938f9b] group-focus-within:text-[#cabeff] text-lg mr-2.5 transition-colors"
                 >key</span
               >
@@ -332,50 +349,69 @@
                 id="password-input"
                 [type]="showPassword() ? 'text' : 'password'"
                 [formField]="passwordField"
-                class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-600 focus:ring-0 p-0 font-medium"
+                class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-400 focus:ring-0 p-0 font-medium"
                 placeholder="••••••••••••"
                 autocomplete="current-password"
+                aria-required="true"
+                [attr.aria-invalid]="passwordField().touched() && passwordField().invalid() ? 'true' : null"
+                [attr.aria-describedby]="
+                  passwordField().touched() && passwordField().invalid() ? 'password-error' : null
+                "
               />
               <button
                 type="button"
                 (click)="togglePasswordVisibility()"
-                class="text-[#938f9b] hover:text-[#cabeff] focus:outline-none transition-colors ml-2"
+                class="text-[#938f9b] hover:text-[#cabeff] rounded-md p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#cabeff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0c10] transition-colors ml-2"
+                aria-controls="password-input"
+                [attr.aria-pressed]="showPassword()"
                 [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
               >
-                <span class="material-symbols-outlined text-lg">{{
+                <span aria-hidden="true" class="material-symbols-outlined text-lg">{{
                   showPassword() ? 'visibility_off' : 'visibility'
                 }}</span>
               </button>
             </div>
             @if (passwordField().touched() && passwordField().invalid()) {
-              <p class="text-xs text-rose-400 px-1 font-mono" role="alert">
+              <p id="password-error" class="text-xs text-rose-400 px-1 font-mono" role="alert">
                 La contraseña debe tener al menos 6 caracteres.
               </p>
             }
           </div>
 
           <!-- Error Alert Banner -->
-          @if (errorMessage()) {
-            <div
-              class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 backdrop-blur-xl animate-shake"
-            >
-              <span class="material-symbols-outlined text-rose-400 text-lg">error</span>
-              <span class="text-xs text-rose-200 font-mono flex-1">{{ errorMessage() }}</span>
-            </div>
-          }
+          <div
+            id="login-error"
+            tabindex="-1"
+            role="alert"
+            aria-live="assertive"
+            aria-atomic="true"
+            class="rounded-xl focus:outline-none"
+          >
+            @if (errorMessage()) {
+              <div
+                class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-3 backdrop-blur-xl animate-shake"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined text-rose-400 text-lg">error</span>
+                <span class="text-xs text-rose-200 font-mono flex-1">{{ errorMessage() }}</span>
+              </div>
+            }
+          </div>
 
           <!-- Submit Action Button -->
           <button
             type="submit"
-            [disabled]="isLoading()"
+            [disabled]="isSubmitDisabled()"
+            [attr.aria-busy]="isLoading()"
             class="mt-2 w-full py-3.5 px-4 rounded-xl font-display font-bold text-sm tracking-wide text-white bg-linear-to-r from-[#605596] via-[#aca0e7] to-[#92aae7] hover:opacity-95 active:scale-[0.99] transition-all duration-200 shadow-[0_8px_24px_rgba(172,160,231,0.35)] disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center gap-2 cursor-pointer relative overflow-hidden"
           >
             @if (isLoading()) {
-              <span class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
+              <span aria-hidden="true" class="material-symbols-outlined animate-spin text-lg">progress_activity</span>
               <span>Autenticando...</span>
+            } @else if (retrySecondsRemaining() > 0) {
+              <span>Espera {{ retrySecondsRemaining() }} s</span>
             } @else {
               <span>Ingresar a la Plataforma</span>
-              <span class="material-symbols-outlined text-base">arrow_forward</span>
+              <span aria-hidden="true" class="material-symbols-outlined text-base">arrow_forward</span>
             }
           </button>
         </form>
@@ -385,7 +421,7 @@
           class="pt-4 border-t border-white/6 flex items-center justify-between text-[11px] font-mono text-[#938f9b] select-none"
         >
           <span class="flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-[13px] text-emerald-400">verified_user</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-[13px] text-emerald-400">verified_user</span>
             Infraestructura Blindada
           </span>
           <span>v2.4.0 • Zero-Trust</span>
