@@ -35,8 +35,5 @@
     "@nx/angular:library": {
       "unitTestRunner": "vitest"
     }
-  },
-  "affected": {
-    "legacy": true
   }
 }
