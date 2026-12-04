@@ -81,11 +81,18 @@
         "development": {
           "buildTarget": "NalunPos-Web:build:development"
         }
+      },
+      "readyWhen": {
+        "signal": true
       }
     },
     "serve-static": {
       "continuous": true,
       "executor": "@nx/web:file-server",
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": ["build"],
       "options": {
         "buildTarget": "NalunPos-Web:build",
         "port": 4200,

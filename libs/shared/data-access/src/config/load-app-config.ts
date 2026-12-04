@@ -30,6 +30,7 @@ export async function loadAppConfig(configPath: string, fallback: AppConfig): Pr
     if (fallback.production) {
       throw new Error(
         `Error crítico al cargar la configuración de runtime: ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err },
       );
     }
     return validateAppConfig(fallback);

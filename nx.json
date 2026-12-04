@@ -21,13 +21,6 @@
       "dependsOn": ["^build"],
       "inputs": ["production", "^production"]
     },
-    "@nx/vitest:test": {
-      "cache": true,
-      "options": {
-        "configFile": "vitest.config.ts"
-      },
-      "inputs": ["default", "^production"]
-    },
     "test": {
       "cache": true,
       "inputs": ["default", "^production"]
@@ -42,5 +35,8 @@
     "@nx/angular:library": {
       "unitTestRunner": "vitest"
     }
+  },
+  "affected": {
+    "legacy": true
   }
 }
