@@ -1,3 +1,5 @@
+import type { components } from '@nalunpos/shared/data-access';
+
 export enum PurchaseOrderStatus {
   Draft = 0,
   Sent = 1,
@@ -34,23 +36,10 @@ export interface PurchaseOrder {
 
 export type PurchaseOrderDto = PurchaseOrder;
 
-export interface CreatePurchaseOrderLineRequest {
-  productId: string;
-  quantityOrdered: number;
-  unitCostAmount: number;
-  currency?: string;
-}
-
-export interface CreatePurchaseOrderRequest {
-  supplierId: string;
-  warehouseId: string;
-  lines: CreatePurchaseOrderLineRequest[];
-  notes?: string;
-}
-
-export interface ReceivePurchaseOrderLineRequest {
-  productId: string;
-  receivedQuantity: number;
-  batchNumber?: string;
-  expirationDate?: string;
-}
+// Requests derivados del contrato OpenAPI v1 (ADR 0016).
+export type CreatePurchaseOrderItemRequest =
+  components['schemas']['CreatePurchaseOrderItemRequest'];
+export type CreatePurchaseOrderRequest = components['schemas']['CreatePurchaseOrderRequest'];
+export type ReceivePurchaseOrderItemRequest =
+  components['schemas']['ReceivePurchaseOrderItemRequest'];
+export type ReceivePurchaseOrderRequest = components['schemas']['ReceivePurchaseOrderRequest'];

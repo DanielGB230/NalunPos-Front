@@ -99,8 +99,8 @@ export class StockTransferFormComponent {
     const request: CreateStockTransferRequest = {
       sourceWarehouseId: model.sourceWarehouseId,
       destinationWarehouseId: model.destinationWarehouseId,
-      lines: [{ productId: model.productId, quantity: model.quantity }],
-      notes: model.notes || undefined,
+      items: [{ productId: model.productId, quantity: model.quantity }],
+      notes: model.notes || null,
     };
 
     this.transferApi.createTransfer(request).subscribe({

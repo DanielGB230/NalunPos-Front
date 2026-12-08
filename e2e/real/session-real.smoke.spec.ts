@@ -13,6 +13,7 @@
 // cruda (con secretos enmascarados) de las peticiones y respuestas observadas.
 // =============================================================================
 
+import { randomBytes } from 'node:crypto';
 import {
   test,
   expect,
@@ -269,6 +270,150 @@ test.describe('Sesión real contra NalunPos-Api (cookie HttpOnly cross-origin)',
   });
 });
 
+test.describe('Admin-Web · Alta real de tenant desde formulario', () => {
+  test.skip(!HAS_REAL_CREDENTIALS, MISSING_ENV_MESSAGE);
+
+  test.beforeEach(async ({ page }) => {
+    // Configuración runtime del build de desarrollo; no se intercepta ningún endpoint real.
+    await page.route('**/config.json', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          apiUrl: REAL_API_URL,
+          appName: 'NalunPos — Smoke Real Admin',
+          production: false,
+        }),
+      });
+    });
+  });
+
+  test('login SuperAdmin → formulario → verificación en lista → limpieza', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const recorder = createTrafficRecorder(page);
+
+    const suffix = randomBytes(6).toString('hex');
+    const tenantName = `E2E Tenant Admin ${suffix}`;
+    const documentNumber = `E2E-${suffix}`;
+    const adminEmail = `tenant-admin-${suffix}@e2e.local`;
+    const adminPassword = `T${randomBytes(12).toString('base64url')}9!`;
+    let tenantId: string | undefined;
+
+    try {
+      await test.step('login real SuperAdmin con cookie HttpOnly y sin tokens en storage', async () => {
+        await loginReal(page);
+
+        await expect
+          .poll(async () =>
+            (await context.cookies()).some((cookie) => cookie.name === 'nalunpos_rt'),
+          )
+          .toBe(true);
+
+        const refreshCookie = await readRefreshCookie(context);
+        expect(refreshCookie.httpOnly).toBe(true);
+        expect(refreshCookie.sameSite).toBe('Strict');
+        expect(refreshCookie.path).toBe('/api/v1/auth');
+
+        const documentCookie = await page.evaluate(() => document.cookie);
+        expect(documentCookie).not.toContain('nalunpos_rt');
+
+        // Se inspecciona el storage únicamente para AFIRMAR que no contiene tokens.
+        const tokenKeys = await page.evaluate(() => {
+          const isTokenKey = (key: string): boolean => key.toLowerCase().includes('token');
+          return [
+            ...Object.keys(window.sessionStorage),
+            ...Object.keys(window.localStorage),
+          ].filter(isTokenKey);
+        });
+        expect(tokenKeys).toEqual([]);
+      });
+
+      await test.step('abrir el modal real de alta de tenant', async () => {
+        await page.locator('a[href="/tenants"]:visible').first().click();
+        await expect(page).toHaveURL(/\/tenants/);
+        await expect(page.locator('table')).toBeVisible();
+
+        await page.getByRole('button', { name: 'Nuevo Tenant' }).click();
+        await expect(page.locator('mat-dialog-container #tenant-name')).toBeVisible();
+        await waitForDialogFormBinding(page);
+      });
+
+      await test.step('llenar y enviar el formulario contra la API viva', async () => {
+        await page.fill('#tenant-name', tenantName);
+        // Si el enlace [formField] ya está activo, el modelo conserva el valor;
+        // un desenlace tardío lo sobrescribiría con la cadena vacía.
+        await expect(page.locator('#tenant-name')).toHaveValue(tenantName);
+        await page.fill('#tenant-document-number', documentNumber);
+        await page.fill('#tenant-admin-email', adminEmail);
+        await page.fill('#tenant-admin-password', adminPassword);
+
+        const createResponsePromise = page.waitForResponse(
+          (response) =>
+            response.url().includes('/api/v1/platform/tenants') &&
+            response.request().method() === 'POST',
+        );
+        await page.locator('mat-dialog-container form button[type="submit"]').click();
+        const createResponse = await createResponsePromise;
+        expect(createResponse.status()).toBe(201);
+
+        const createdBody = (await createResponse.json()) as unknown;
+        expect(typeof createdBody).toBe('string');
+        tenantId = createdBody as string;
+        expect(tenantId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+
+        await expect(
+          page.getByText(`El tenant ${tenantName} fue aprovisionado exitosamente.`),
+        ).toBeVisible({ timeout: 10000 });
+      });
+
+      await test.step('verificar el tenant creado en la lista real', async () => {
+        const row = page.locator('table tbody tr').filter({ hasText: tenantName });
+        await expect(row).toHaveCount(1, { timeout: 10000 });
+        // La tabla aplica `text-transform: uppercase` al identificador fiscal,
+        // por lo que `innerText` (base de las aserciones de texto de Playwright)
+        // lo devuelve en mayúsculas aunque el dato se envíe en minúsculas.
+        await expect(row).toContainText(documentNumber.toUpperCase());
+        await expect(row).toContainText('Aprovisionando');
+      });
+    } finally {
+      await test.step('limpieza: activar y suspender el tenant creado vía API real', async () => {
+        if (tenantId === undefined) {
+          return;
+        }
+
+        const loginResponse = await request.post(`${REAL_API_URL}/api/v1/auth/login`, {
+          data: { email: REAL_EMAIL, password: REAL_PASSWORD },
+        });
+        expect(loginResponse.status()).toBe(200);
+        const { token } = (await loginResponse.json()) as { token: string };
+        const headers = { Authorization: `Bearer ${token}` };
+
+        // PendingProvisioning → Suspended no es una transición válida:
+        // se activa primero y se suspende después para dejar el tenant inoperativo.
+        const activateResponse = await request.patch(
+          `${REAL_API_URL}/api/v1/platform/tenants/${tenantId}/status`,
+          { headers, data: { isActive: true } },
+        );
+        expect(activateResponse.status()).toBe(200);
+
+        const suspendResponse = await request.patch(
+          `${REAL_API_URL}/api/v1/platform/tenants/${tenantId}/status`,
+          { headers, data: { isActive: false } },
+        );
+        expect(suspendResponse.status()).toBe(200);
+
+        console.log(`[real] Limpieza completada: tenantId=${tenantId} (activado y suspendido)`);
+      });
+    }
+
+    await recorder.print('Admin-Web 4201 · alta de tenant desde formulario + limpieza');
+    expect(recorder.rateLimitCount()).toBe(0);
+  });
+});
+
 async function loginReal(page: Page): Promise<void> {
   await page.goto('/login');
   await page.fill('#email-input', REAL_EMAIL);
@@ -282,6 +427,28 @@ async function loginReal(page: Page): Promise<void> {
 
   expect((await loginResponse).status()).toBe(200);
   await expect(page).toHaveURL(/\/dashboard/);
+}
+
+/**
+ * Espera a que la aplicación zoneless complete el primer ciclo de detección de
+ * cambios posterior a la apertura de un diálogo.
+ *
+ * Angular Material crea el componente del modal y su DOM queda visible antes de
+ * que el planificador zoneless ejecute el tick en el que Signal Forms enlaza el
+ * control de cada `[formField]` (creación diferida vía `controlCreate`). Si se
+ * escribe dentro de esa ventana, el evento `input` alcanza un `FormField` cuyo
+ * input obligatorio `field` todavía no tiene valor (NG0950) y la pulsación se
+ * pierde; el tick posterior además reescribe el control con el modelo vacío.
+ * El planificador agenda ese tick con `requestAnimationFrame`, de modo que dos
+ * frames más un macrotask garantizan que ya se ejecutó.
+ */
+async function waitForDialogFormBinding(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      }),
+  );
 }
 
 async function readRefreshCookie(context: BrowserContext) {

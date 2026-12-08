@@ -69,11 +69,7 @@ export class CategoryFormComponent {
     };
 
     if (this.isEditing() && this.data?.category) {
-      const updateReq: UpdateCategoryRequest = {
-        id: this.data.category.id,
-        ...formValue,
-        isActive: this.data.category.isActive ?? true,
-      };
+      const updateReq: UpdateCategoryRequest = { ...formValue };
       this.categoryApi.updateCategory(this.data.category.id, updateReq).subscribe({
         next: () => {
           this.isSaving.set(false);

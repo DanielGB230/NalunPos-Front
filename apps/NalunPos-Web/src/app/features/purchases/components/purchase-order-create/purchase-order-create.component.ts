@@ -40,6 +40,7 @@ export class PurchaseOrderCreateComponent implements OnInit {
   // ── Signals de Estado de Formulario (Zero ReactiveFormsModule) ──
   protected readonly supplierId = signal<string>('');
   protected readonly warehouseId = signal<string>('');
+  protected readonly orderNumber = signal<string>('');
   protected readonly notes = signal<string>('');
   protected readonly lines = signal<PurchaseOrderLineModel[]>([]);
 
@@ -108,6 +109,11 @@ export class PurchaseOrderCreateComponent implements OnInit {
     this.warehouseId.set(target.value);
   }
 
+  protected onOrderNumberInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.orderNumber.set(target.value);
+  }
+
   protected onNotesInput(event: Event): void {
     const target = event.target as HTMLInputElement;
     this.notes.set(target.value);
@@ -134,9 +140,14 @@ export class PurchaseOrderCreateComponent implements OnInit {
   }
 
   protected onSubmit(): void {
-    if (!this.supplierId() || !this.warehouseId() || this.lines().length === 0) {
+    if (
+      !this.supplierId() ||
+      !this.warehouseId() ||
+      !this.orderNumber().trim() ||
+      this.lines().length === 0
+    ) {
       this.notification.warning(
-        'Por favor seleccione proveedor y almacén destino.',
+        'Por favor seleccione proveedor, almacén destino e ingrese el número de orden.',
         'Formulario Incompleto',
       );
       return;
@@ -157,10 +168,11 @@ export class PurchaseOrderCreateComponent implements OnInit {
     const request: CreatePurchaseOrderRequest = {
       supplierId: this.supplierId(),
       warehouseId: this.warehouseId(),
-      notes: this.notes() || undefined,
-      lines: this.lines().map((l) => ({
+      orderNumber: this.orderNumber().trim(),
+      notes: this.notes() || null,
+      items: this.lines().map((l) => ({
         productId: l.productId,
-        quantityOrdered: Number(l.quantityOrdered),
+        quantity: Number(l.quantityOrdered),
         unitCostAmount: Number(l.unitCostAmount),
         currency: l.currency || 'USD',
       })),

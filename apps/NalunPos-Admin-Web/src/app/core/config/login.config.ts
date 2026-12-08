@@ -8,6 +8,5 @@ export const ADMIN_LOGIN_CONFIG: LoginConfig = {
     'Consola de administración global para el aprovisionamiento de tenants, monitoreo en tiempo real de nodos y gestión de seguridad nivel empresarial.',
   emailLabel: 'Correo Administrador',
   emailPlaceholder: 'admin@nalunpos.com',
-  showTenantField: false,
   redirectRoute: '/dashboard',
 };

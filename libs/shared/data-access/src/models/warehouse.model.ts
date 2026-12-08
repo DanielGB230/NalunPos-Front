@@ -1,3 +1,5 @@
+import type { components } from '../generated/openapi.types';
+
 export interface Warehouse {
   id: string;
   tenantId: string;
@@ -10,12 +12,8 @@ export interface Warehouse {
   updatedAtUtc?: string | null;
 }
 
-export interface CreateWarehouseRequest {
-  branchId: string;
-  name: string;
-  description?: string | null;
-  isDefault?: boolean;
-}
+// Request derivado del contrato OpenAPI v1 (ADR 0016): isDefault es obligatorio.
+export type CreateWarehouseRequest = components['schemas']['CreateWarehouseRequest'];
 
 export interface UpdateWarehouseRequest {
   id: string;

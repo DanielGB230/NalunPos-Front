@@ -6,7 +6,8 @@ import type {
   CreatePurchaseOrderRequest,
   PurchaseOrder,
   PurchaseOrderStatus,
-  ReceivePurchaseOrderLineRequest,
+  ReceivePurchaseOrderItemRequest,
+  ReceivePurchaseOrderRequest,
 } from '../models/purchase-order.interface';
 
 @Injectable({
@@ -41,13 +42,14 @@ export class PurchaseOrderApiService {
   }
 
   sendPurchaseOrder(id: string): Observable<PurchaseOrder> {
-    return this.http.put<PurchaseOrder>(`${this.endpoint}/${id}/send`, {});
+    return this.http.patch<PurchaseOrder>(`${this.endpoint}/${id}/send`, null);
   }
 
   receivePurchaseOrder(
     id: string,
-    lines: ReceivePurchaseOrderLineRequest[],
+    lines: ReceivePurchaseOrderItemRequest[],
   ): Observable<PurchaseOrder> {
-    return this.http.put<PurchaseOrder>(`${this.endpoint}/${id}/receive`, lines);
+    const request: ReceivePurchaseOrderRequest = { lines };
+    return this.http.patch<PurchaseOrder>(`${this.endpoint}/${id}/receive`, request);
   }
 }

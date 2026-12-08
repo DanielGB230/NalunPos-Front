@@ -34,8 +34,6 @@ describe('BaseLoginComponent', () => {
     editorialDescription: 'Description',
     emailLabel: 'Email',
     emailPlaceholder: 'test@example.com',
-    showTenantField: true,
-    defaultTenantIdentifier: 'test-tenant',
     redirectRoute: '/dashboard',
   };
 
@@ -101,7 +99,6 @@ describe('BaseLoginComponent', () => {
     expect(authGatewayMock.login).toHaveBeenCalledWith({
       email: 'user@example.com',
       password: 'password123',
-      tenantId: 'test-tenant',
     });
     expect(routerMock.navigate).toHaveBeenCalledWith(['/dashboard']);
   });

@@ -254,44 +254,6 @@
           novalidate
           [attr.aria-busy]="isLoading()"
         >
-          <!-- Tenant Identifier Field (opcional según config) -->
-          @if (config.showTenantField) {
-            <div class="flex flex-col gap-1.5 transition-all duration-300">
-              <div class="flex items-center justify-between px-1">
-                <label
-                  class="font-mono text-[11px] uppercase tracking-wider text-[#c9c4d1] font-medium"
-                  for="tenant-input"
-                  >Identificador de Empresa</label
-                >
-                <span
-                  class="font-mono text-[10px] text-[#cabeff] bg-[#aca0e7]/15 border border-[#aca0e7]/30 px-2 py-0.5 rounded-md font-semibold"
-                  >Multi-Tenant</span
-                >
-              </div>
-              <div
-                class="group flex items-center bg-black/45 hover:bg-black/55 focus-within:bg-black/70 backdrop-blur-xl border border-white/10 focus-within:border-[#aca0e7] focus-within:ring-2 focus-within:ring-[#cabeff] focus-within:ring-offset-2 focus-within:ring-offset-[#0b0c10] rounded-xl px-3.5 py-3 transition-all duration-200 shadow-inner"
-              >
-                <span
-                  aria-hidden="true"
-                  class="material-symbols-outlined text-[#938f9b] group-focus-within:text-[#cabeff] text-lg mr-2.5 transition-colors"
-                  >domain</span
-                >
-                <input
-                  id="tenant-input"
-                  type="text"
-                  autocomplete="organization"
-                  [value]="tenantIdentifier()"
-                  (input)="tenantIdentifier.set($any($event.target).value)"
-                  class="bg-transparent border-none outline-none w-full text-white text-[13.5px] font-geist placeholder:text-zinc-400 focus:ring-0 p-0 font-medium"
-                  placeholder="tu-empresa"
-                />
-                <span class="font-mono text-xs text-[#938f9b] select-none pl-2 border-l border-white/10"
-                  >.nalunpos.com</span
-                >
-              </div>
-            </div>
-          }
-
           <!-- Email Field -->
           <div class="flex flex-col gap-1.5">
             <label

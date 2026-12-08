@@ -1,3 +1,5 @@
+import type { components } from '@nalunpos/shared/data-access';
+
 export interface StockTransferLine {
   productId: string;
   quantity: number;
@@ -12,9 +14,5 @@ export interface StockTransfer {
   createdAtUtc: string;
 }
 
-export interface CreateStockTransferRequest {
-  sourceWarehouseId: string;
-  destinationWarehouseId: string;
-  lines: { productId: string; quantity: number }[];
-  notes?: string;
-}
+// Request derivado del contrato OpenAPI v1 (ADR 0016).
+export type CreateStockTransferRequest = components['schemas']['CreateStockTransferRequest'];

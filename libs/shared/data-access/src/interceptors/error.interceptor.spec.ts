@@ -278,6 +278,66 @@ describe('errorInterceptor', () => {
     expect(capturedError?.status).toBe(403);
   });
 
+  it('no debe exponer el detail del backend en un 403 y debe conservar el code estable', () => {
+    const req = new HttpRequest('GET', '/api/v1/warehouses');
+    const backendDetail =
+      'El tenant se encuentra suspendido. El acceso está denegado hasta que sea reactivado por un SuperAdmin.';
+    const mockHttpError = new HttpErrorResponse({
+      status: 403,
+      statusText: 'Forbidden',
+      error: {
+        title: 'Forbidden',
+        status: 403,
+        detail: backendDetail,
+        code: 'Tenant.Suspended',
+      },
+    });
+
+    let capturedError: AppError | undefined;
+    errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+      error: (err: AppError) => {
+        capturedError = err;
+      },
+    });
+
+    expect(capturedError?.status).toBe(403);
+    expect(capturedError?.code).toBe('Tenant.Suspended');
+    expect(capturedError?.message).toBe('No tienes permisos para realizar esta acción.');
+    expect(capturedError?.message).not.toContain('SuperAdmin');
+    expect(capturedError?.message).not.toContain(backendDetail);
+  });
+
+  it('no debe exponer el detail del backend en un 409 y debe conservar el code estable', () => {
+    const req = new HttpRequest('POST', '/api/v1/platform/tenants');
+    const backendDetail =
+      'Ya existe un tenant con el documento fiscal 20601234567 en el clúster principal.';
+    const mockHttpError = new HttpErrorResponse({
+      status: 409,
+      statusText: 'Conflict',
+      error: {
+        title: 'Conflict',
+        status: 409,
+        detail: backendDetail,
+        code: 'Tenant.AlreadyExists',
+      },
+    });
+
+    let capturedError: AppError | undefined;
+    errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+      error: (err: AppError) => {
+        capturedError = err;
+      },
+    });
+
+    expect(capturedError?.status).toBe(409);
+    expect(capturedError?.code).toBe('Tenant.AlreadyExists');
+    expect(capturedError?.message).toBe(
+      'La operación entra en conflicto con el estado actual del recurso.',
+    );
+    expect(capturedError?.message).not.toContain('20601234567');
+    expect(capturedError?.message).not.toContain(backendDetail);
+  });
+
   it('debe ignorar problem.type y recurrir a HTTP_status cuando problem.code no está presente', () => {
     const req = new HttpRequest('GET', '/api/v1/public');
     const mockHttpError = new HttpErrorResponse({

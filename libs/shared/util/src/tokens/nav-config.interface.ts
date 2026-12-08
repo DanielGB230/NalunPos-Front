@@ -43,7 +43,7 @@ export interface AuthUserGateway {
 
 export interface AuthGateway {
   readonly currentUser: Signal<AuthUserGateway | null>;
-  login(credentials: { email: string; password: string; tenantId?: string }): Observable<unknown>;
+  login(credentials: { email: string; password: string }): Observable<unknown>;
   logout(): void;
 }
 

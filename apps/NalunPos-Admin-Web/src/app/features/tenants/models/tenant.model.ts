@@ -1,6 +1,10 @@
-import type { TenantDto, TenantStatus } from '@nalunpos/shared/data-access';
+import type { components, TenantDto, TenantStatus } from '@nalunpos/shared/data-access';
 
 export type { TenantDto, TenantStatus };
+
+// Request de creación derivado del contrato OpenAPI v1 (ADR 0016).
+// No se declara a mano: cualquier cambio del backend se refleja al regenerar tipos.
+export type CreateTenantRequest = components['schemas']['CreateTenantRequest'];
 
 // Mapa tipado de etiquetas legibles en español (separadas del valor técnico)
 export const TENANT_STATUS_LABELS: Record<TenantStatus, string> = {
@@ -40,11 +44,3 @@ export const TENANT_STATUS_BADGE_CONFIG: Record<TenantStatus, TenantStatusBadgeC
       'bg-linear-to-tr from-[#9CA3AF] to-[#E5E7EB] text-[#374151] border border-white/80 shrink-0',
   },
 };
-
-// Request de creación — tipo de entrada para el formulario
-export interface CreateTenantRequest {
-  name: string;
-  documentNumber: string;
-  adminEmail: string;
-  adminPassword: string;
-}

@@ -25,7 +25,7 @@ function parseHttpError(error: HttpErrorResponse): AppError {
     const problem = error.error as ProblemDetails;
     return {
       code: problem.code ?? `HTTP_${error.status}`,
-      message: problem.detail || problem.title || getFallbackMessage(error.status),
+      message: getSafeMessage(error.status, problem),
       status: error.status,
       details: problem.errors,
       retryAfterSeconds,
@@ -38,6 +38,18 @@ function parseHttpError(error: HttpErrorResponse): AppError {
     status: error.status,
     retryAfterSeconds,
   };
+}
+
+/**
+ * 403 y 409 son errores de autorización/estado: el `detail` del backend puede
+ * exponer información interna del dominio y nunca se presenta al usuario.
+ * El `code` estable de ProblemDetails se conserva para la lógica de la app.
+ */
+function getSafeMessage(status: number, problem: ProblemDetails): string {
+  if (status === 403 || status === 409) {
+    return getFallbackMessage(status);
+  }
+  return problem.detail || problem.title || getFallbackMessage(status);
 }
 
 function parseRetryAfterSeconds(header: string | null): number | undefined {
@@ -68,6 +80,8 @@ function getFallbackMessage(status: number): string {
       return 'No tienes permisos para realizar esta acción.';
     case 404:
       return 'El recurso solicitado no fue encontrado.';
+    case 409:
+      return 'La operación entra en conflicto con el estado actual del recurso.';
     case 429:
       return 'Demasiadas solicitudes. Inténtalo de nuevo más tarde.';
     case 500:

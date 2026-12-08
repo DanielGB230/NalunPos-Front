@@ -5,12 +5,13 @@
 // =============================================================================
 
 import { describe, it, expectTypeOf } from 'vitest';
-import type { TenantDto, TenantStatus } from './tenant.model';
+import type { CreateTenantRequest, TenantDto, TenantStatus } from './tenant.model';
 import type { components, paths } from '@nalunpos/shared/data-access';
 
 describe('Contrato OpenAPI v1 ↔ TenantDto y TenantStatus', () => {
   type OpenApiTenantDto = components['schemas']['TenantDto'];
   type OpenApiTenantStatus = components['schemas']['TenantStatus'];
+  type OpenApiCreateTenantRequest = components['schemas']['CreateTenantRequest'];
 
   it('debe coincidir el contrato de TenantDto con el schema OpenAPI v1', () => {
     expectTypeOf<TenantDto>().toEqualTypeOf<OpenApiTenantDto>();
@@ -30,5 +31,22 @@ describe('Contrato OpenAPI v1 ↔ TenantDto y TenantStatus', () => {
     type GetTenantsResponse =
       paths['/api/v1/platform/tenants']['get']['responses'][200]['content']['application/json'];
     expectTypeOf<GetTenantsResponse['items']>().toEqualTypeOf<OpenApiTenantDto[]>();
+  });
+
+  it('debe derivar CreateTenantRequest del schema OpenAPI v1 sin campos adicionales ni omitidos', () => {
+    expectTypeOf<CreateTenantRequest>().toEqualTypeOf<OpenApiCreateTenantRequest>();
+    expectTypeOf<keyof CreateTenantRequest>().toEqualTypeOf<
+      'adminEmail' | 'adminPassword' | 'documentNumber' | 'name'
+    >();
+    expectTypeOf<CreateTenantRequest['name']>().toEqualTypeOf<string>();
+    expectTypeOf<CreateTenantRequest['documentNumber']>().toEqualTypeOf<string>();
+    expectTypeOf<CreateTenantRequest['adminEmail']>().toEqualTypeOf<string>();
+    expectTypeOf<CreateTenantRequest['adminPassword']>().toEqualTypeOf<string>();
+  });
+
+  it('debe garantizar que POST /api/v1/platform/tenants acepte CreateTenantRequest', () => {
+    type PostTenantsBody =
+      paths['/api/v1/platform/tenants']['post']['requestBody']['content']['application/json'];
+    expectTypeOf<PostTenantsBody>().toEqualTypeOf<OpenApiCreateTenantRequest>();
   });
 });

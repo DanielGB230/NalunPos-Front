@@ -65,6 +65,7 @@ describe('WarehouseApiService', () => {
       name: 'Bodega Norte',
       description: 'Zona Industrial',
       branchId: 'br-002',
+      isDefault: false,
     };
 
     let created: Warehouse | undefined;

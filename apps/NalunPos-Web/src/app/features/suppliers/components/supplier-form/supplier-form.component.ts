@@ -84,7 +84,7 @@ export class SupplierFormComponent {
       contactName: this.contactName().trim(),
       email: this.email().trim(),
       phone: this.phone().trim(),
-      taxId: this.taxId().trim(),
+      taxIdValue: this.taxId().trim(),
       taxCountryCode: this.taxCountryCode().trim(),
       street: this.street().trim(),
       city: this.city().trim(),
@@ -93,11 +93,7 @@ export class SupplierFormComponent {
     };
 
     if (this.isEditing() && this.data?.supplier) {
-      const updateReq: UpdateSupplierRequest = {
-        id: this.data.supplier.id,
-        ...formValue,
-        isActive: this.data.supplier.isActive ?? true,
-      };
+      const updateReq: UpdateSupplierRequest = { ...formValue };
       this.supplierApi.updateSupplier(this.data.supplier.id, updateReq).subscribe({
         next: () => {
           this.isSaving.set(false);

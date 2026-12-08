@@ -12,8 +12,6 @@ export interface LoginConfig {
   readonly editorialDescription: string;
   readonly emailLabel: string;
   readonly emailPlaceholder: string;
-  readonly showTenantField: boolean;
-  readonly defaultTenantIdentifier?: string;
   readonly redirectRoute: string;
 }
 

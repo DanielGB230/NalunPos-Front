@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/materia
 import { NotificationService } from '@nalunpos/shared/ui';
 import type {
   PurchaseOrder,
-  ReceivePurchaseOrderLineRequest,
+  ReceivePurchaseOrderItemRequest,
 } from '../../models/purchase-order.interface';
 import { PurchaseOrderApiService } from '../../data-access/purchase-order-api.service';
 
@@ -104,11 +104,11 @@ export class PurchaseOrderReceiveComponent implements OnInit {
 
     this.isSaving.set(true);
 
-    const receiveLines: ReceivePurchaseOrderLineRequest[] = this.lines().map((l) => ({
+    const receiveLines: ReceivePurchaseOrderItemRequest[] = this.lines().map((l) => ({
       productId: l.productId,
       receivedQuantity: Number(l.receivedQuantity),
-      batchNumber: l.batchNumber || undefined,
-      expirationDate: l.expirationDate || undefined,
+      batchNumber: l.batchNumber || null,
+      expirationDate: l.expirationDate || null,
     }));
 
     this.purchaseOrderApi.receivePurchaseOrder(this.data.order.id, receiveLines).subscribe({

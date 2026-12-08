@@ -10,8 +10,10 @@ import { FormField, form, required, min, max } from '@angular/forms/signals';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import type { AppError, Warehouse } from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
-import type { CreateStockAdjustmentRequest } from '../../models/stock-adjustment.interface';
-import { StockAdjustmentReason } from '../../models/stock-adjustment.interface';
+import type {
+  CreateStockAdjustmentRequest,
+  StockAdjustmentReason,
+} from '../../models/stock-adjustment.interface';
 import { StockAdjustmentApiService } from '../../data-access/stock-adjustment-api.service';
 
 export interface AdjustmentDialogData {
@@ -23,7 +25,7 @@ interface AdjustmentFormModel {
   warehouseId: string;
   productId: string;
   quantity: number;
-  reason: number;
+  reason: StockAdjustmentReason;
   notes: string;
 }
 
@@ -45,7 +47,7 @@ export class StockAdjustmentFormComponent {
     warehouseId: this.dialogData.warehouseId,
     productId: '',
     quantity: 0,
-    reason: StockAdjustmentReason.CountDifference,
+    reason: 'PhysicalCount',
     notes: '',
   });
 
@@ -69,13 +71,12 @@ export class StockAdjustmentFormComponent {
   protected readonly errorMessage = signal<string | null>(null);
 
   // ── Opciones de Reason ──
-  protected readonly reasonOptions = [
-    { value: StockAdjustmentReason.CountDifference, label: 'Diferencia de Conteo' },
-    { value: StockAdjustmentReason.Damage, label: 'Daño o Merma' },
-    { value: StockAdjustmentReason.Expiration, label: 'Vencimiento' },
-    { value: StockAdjustmentReason.Theft, label: 'Robo / Pérdida' },
-    { value: StockAdjustmentReason.InitialLoad, label: 'Carga Inicial' },
-    { value: StockAdjustmentReason.Other, label: 'Otro' },
+  protected readonly reasonOptions: { value: StockAdjustmentReason; label: string }[] = [
+    { value: 'PhysicalCount', label: 'Diferencia de Conteo' },
+    { value: 'Shrinkage', label: 'Merma / Robo' },
+    { value: 'Breakage', label: 'Rotura / Daño' },
+    { value: 'Correction', label: 'Corrección' },
+    { value: 'Donation', label: 'Donación' },
   ];
 
   protected close(saved = false): void {
@@ -83,7 +84,7 @@ export class StockAdjustmentFormComponent {
   }
 
   protected onReasonChange(event: Event): void {
-    const value = parseInt((event.target as HTMLSelectElement).value, 10);
+    const value = (event.target as HTMLSelectElement).value as StockAdjustmentReason;
     this.formModel.update((m) => ({ ...m, reason: value }));
   }
 
@@ -104,8 +105,8 @@ export class StockAdjustmentFormComponent {
     const request: CreateStockAdjustmentRequest = {
       warehouseId: model.warehouseId,
       reason: model.reason,
-      lines: [{ productId: model.productId, quantity: model.quantity }],
-      notes: model.notes || undefined,
+      items: [{ productId: model.productId, quantity: model.quantity }],
+      notes: model.notes || null,
     };
 
     this.adjustmentApi.createAdjustment(request).subscribe({

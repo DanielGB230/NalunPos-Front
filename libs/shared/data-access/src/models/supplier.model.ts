@@ -1,3 +1,5 @@
+import type { components } from '../generated/openapi.types';
+
 export interface Supplier {
   id: string;
   name: string;
@@ -17,20 +19,6 @@ export interface Supplier {
 
 export type SupplierDto = Supplier;
 
-export interface CreateSupplierRequest {
-  name: string;
-  contactName: string;
-  email: string;
-  phone: string;
-  taxId: string;
-  taxCountryCode: string;
-  street: string;
-  city: string;
-  zipCode: string;
-  country: string;
-}
-
-export interface UpdateSupplierRequest extends CreateSupplierRequest {
-  id: string;
-  isActive?: boolean;
-}
+// Requests derivados del contrato OpenAPI v1 (ADR 0016).
+export type CreateSupplierRequest = components['schemas']['CreateSupplierRequest'];
+export type UpdateSupplierRequest = components['schemas']['UpdateSupplierRequest'];

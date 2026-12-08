@@ -35,10 +35,6 @@ export class BaseLoginComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly config = inject(LOGIN_CONFIG);
 
-  protected readonly tenantIdentifier: WritableSignal<string> = signal(
-    this.config.defaultTenantIdentifier ?? 'central-cafe',
-  );
-
   private readonly formModel: WritableSignal<LoginFormModel> = signal<LoginFormModel>({
     email: '',
     password: '',
@@ -90,7 +86,6 @@ export class BaseLoginComponent {
         const credentials = {
           email: currentModel.email,
           password: currentModel.password,
-          tenantId: this.config.showTenantField ? this.tenantIdentifier() : undefined,
         };
 
         this.isLoading.set(true);

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { FormField, form, minLength, pattern, required, submit } from '@angular/forms/signals';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import type { AppError } from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
 import type { CreateTenantRequest } from '../../models/tenant.model';
 import { TenantApiService } from '../../data-access/tenant-api.service';
@@ -84,17 +85,12 @@ export class TenantCreateFormComponent {
             );
             this.close(true);
           },
-          error: (error: unknown) => {
+          error: (error: AppError) => {
             this.isLoading.set(false);
-            const errObj =
-              typeof error === 'object' && error !== null
-                ? (error as Record<string, unknown>)
-                : null;
+            // El interceptor ya entrega un mensaje seguro: nunca se lee `detail`
+            // del ProblemDetails del backend en la UI.
             const msg =
-              (typeof errObj?.['message'] === 'string' && errObj['message']) ||
-              (typeof errObj?.['detail'] === 'string' && errObj['detail']) ||
-              (typeof errObj?.['title'] === 'string' && errObj['title']) ||
-              'Error al aprovisionar el Tenant. Verifique los datos ingresados.';
+              error.message || 'Error al aprovisionar el Tenant. Verifique los datos ingresados.';
             this.notificationService.error(msg, 'Error de Aprovisionamiento');
           },
         });

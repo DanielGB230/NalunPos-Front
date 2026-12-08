@@ -101,7 +101,7 @@ describe('SupplierApiService', () => {
       contactName: 'Carlos Lopez',
       email: 'contacto@distribuidora.com',
       phone: '555-1234',
-      taxId: '20123456789',
+      taxIdValue: '20123456789',
       taxCountryCode: 'PE',
       street: 'Av. Industrial 456',
       city: 'Lima',
@@ -124,12 +124,11 @@ describe('SupplierApiService', () => {
 
   it('debe actualizar un proveedor mediante PATCH', () => {
     const request: UpdateSupplierRequest = {
-      id: 'sup-1',
       name: 'Distribuidora Actualizada',
       contactName: 'Carlos Lopez',
       email: 'contacto@distribuidora.com',
       phone: '555-1234',
-      taxId: '20123456789',
+      taxIdValue: '20123456789',
       taxCountryCode: 'PE',
       street: 'Av. Industrial 456',
       city: 'Lima',
