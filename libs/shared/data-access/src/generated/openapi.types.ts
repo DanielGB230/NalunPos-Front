@@ -1302,8 +1302,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['PagedResultOfCategoryDto'];
-            'text/json': components['schemas']['PagedResultOfCategoryDto'];
-            'text/plain': components['schemas']['PagedResultOfCategoryDto'];
           };
         };
         /** @description Unauthorized */
@@ -1313,8 +1311,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -1324,8 +1320,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -1353,8 +1347,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['CategoryDto'];
-            'text/json': components['schemas']['CategoryDto'];
-            'text/plain': components['schemas']['CategoryDto'];
           };
         };
         /** @description Bad Request */
@@ -1364,8 +1356,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -1375,8 +1365,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -1386,8 +1374,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Conflict */
@@ -1397,8 +1383,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -1434,8 +1418,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['CategoryDto'];
-            'text/json': components['schemas']['CategoryDto'];
-            'text/plain': components['schemas']['CategoryDto'];
           };
         };
         /** @description Unauthorized */
@@ -1445,8 +1427,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -1456,8 +1436,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -1467,8 +1445,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -1502,8 +1478,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['CategoryDto'];
-            'text/json': components['schemas']['CategoryDto'];
-            'text/plain': components['schemas']['CategoryDto'];
           };
         };
         /** @description Bad Request */
@@ -1513,8 +1487,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -1524,8 +1496,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -1535,8 +1505,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -1546,8 +1514,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Conflict */
@@ -1557,8 +1523,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -1602,8 +1566,6 @@ export interface paths {
           };
           content: {
             'application/json': boolean;
-            'text/json': boolean;
-            'text/plain': boolean;
           };
         };
         /** @description Unauthorized */
@@ -1613,8 +1575,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -1624,8 +1584,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -1635,8 +1593,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Conflict */
@@ -1646,8 +1602,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -2139,8 +2093,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['InventoryMovementDto'];
-            'text/json': components['schemas']['InventoryMovementDto'];
-            'text/plain': components['schemas']['InventoryMovementDto'];
           };
         };
         /** @description Bad Request */
@@ -2150,8 +2102,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -2161,8 +2111,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -2172,8 +2120,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -2183,8 +2129,15 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -2227,8 +2180,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['PagedResultOfInventoryMovementDto'];
-            'text/json': components['schemas']['PagedResultOfInventoryMovementDto'];
-            'text/plain': components['schemas']['PagedResultOfInventoryMovementDto'];
           };
         };
         /** @description Unauthorized */
@@ -2238,8 +2189,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -2249,8 +2198,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -2260,8 +2207,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -2299,8 +2244,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProductStockDto'];
-            'text/json': components['schemas']['ProductStockDto'];
-            'text/plain': components['schemas']['ProductStockDto'];
           };
         };
         /** @description Unauthorized */
@@ -2310,8 +2253,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -2321,8 +2262,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -2332,8 +2271,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -3665,8 +3602,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['PagedResultOfProductDto'];
-            'text/json': components['schemas']['PagedResultOfProductDto'];
-            'text/plain': components['schemas']['PagedResultOfProductDto'];
           };
         };
         /** @description Unauthorized */
@@ -3676,8 +3611,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -3687,8 +3620,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -3716,8 +3647,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProductDto'];
-            'text/json': components['schemas']['ProductDto'];
-            'text/plain': components['schemas']['ProductDto'];
           };
         };
         /** @description Bad Request */
@@ -3727,8 +3656,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -3738,8 +3665,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -3749,8 +3674,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Conflict */
@@ -3760,8 +3683,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -3797,8 +3718,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProductDto'];
-            'text/json': components['schemas']['ProductDto'];
-            'text/plain': components['schemas']['ProductDto'];
           };
         };
         /** @description Unauthorized */
@@ -3808,8 +3727,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -3819,8 +3736,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -3830,8 +3745,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -3865,8 +3778,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProductDto'];
-            'text/json': components['schemas']['ProductDto'];
-            'text/plain': components['schemas']['ProductDto'];
           };
         };
         /** @description Bad Request */
@@ -3876,8 +3787,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -3887,8 +3796,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -3898,8 +3805,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -3909,8 +3814,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -3954,8 +3857,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProductDto'];
-            'text/json': components['schemas']['ProductDto'];
-            'text/plain': components['schemas']['ProductDto'];
           };
         };
         /** @description Bad Request */
@@ -3965,8 +3866,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -3976,8 +3875,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -3987,8 +3884,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -3998,8 +3893,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -4043,8 +3936,6 @@ export interface paths {
           };
           content: {
             'application/json': boolean;
-            'text/json': boolean;
-            'text/plain': boolean;
           };
         };
         /** @description Unauthorized */
@@ -4054,8 +3945,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Forbidden */
@@ -4065,8 +3954,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Not Found */
@@ -4076,8 +3963,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Conflict */
@@ -4087,8 +3972,6 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ProblemDetails'];
-            'text/json': components['schemas']['ProblemDetails'];
-            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
       };
@@ -6285,11 +6168,6 @@ export interface components {
       costAmount?: null | number | string;
       currency: string;
       description?: null | string;
-      /**
-       * Format: int32
-       * @default 0
-       */
-      initialStock: number | string;
       name: string;
       /** Format: double */
       priceAmount: number | string;

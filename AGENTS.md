@@ -231,13 +231,13 @@ Cualquier cambio estructural, introducción de una nueva librería, alteración 
 El estado con cifras y fecha vigente está detallado en [`docs/STATUS.md`](./docs/STATUS.md):
 
 1. **Cobertura Real por Zonas (`npx vitest run --coverage`, medición 2026-12-09):**
-   - **Métricas Globales del Monorepo:** 61.31% de líneas (905/1476); 60.61% sentencias (994/1640), 65.50% ramas (488/745), 50.80% funciones (222/437). Medición raíz: 346 pruebas de runtime en 38 archivos; `nx run-many -t test` contabiliza 355 pruebas en 39 archivos al incluir 9 aserciones de tipo.
-   - **Zona de Librerías Core (`libs/shared/*`):** **95.87% de líneas** (626/653 líneas cubiertas):
+   - **Métricas Globales del Monorepo:** 55.23% de líneas (907/1642); 54.77% sentencias (998/1822), 58.65% ramas (488/832), 45.03% funciones (222/493). Medición raíz: 346 pruebas de runtime en 38 archivos; `nx run-many -t test` contabiliza 355 pruebas en 39 archivos al incluir 9 aserciones de tipo.
+   - **Zona de Librerías Core (`libs/shared/*`):** **90.90% de líneas** (629/692 líneas cubiertas):
      - `libs/shared/util`: **100.00% líneas** (32/32 líneas).
      - `libs/shared/auth`: **100.00% líneas** (194/194 líneas).
-     - `libs/shared/data-access`: **98.10% líneas** (103/105 líneas).
+     - `libs/shared/data-access`: **73.61% líneas** (106/144 líneas).
      - `libs/shared/ui`: **92.24% líneas** (297/322 líneas).
-   - **Zona de Aplicaciones (`apps/*`):** **33.90% de líneas** (279/823 líneas cubiertas; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 31.75%):
+   - **Zona de Aplicaciones (`apps/*`):** **29.26% de líneas** (278/950 líneas cubiertas; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 26.84%):
      - La mayor parte de vistas operativas y componentes en `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` carecen de tests unitarios de componente, lo que constituye la deuda prioritaria a saldar por vertical slices (ADR 0019), no por fases.
 2. **Autenticación Zero-Trust (ADR 0012) — RESUELTO (2026-11-26):**
    - El access token vive solo en memoria (`AuthService`) y el refresh token en la cookie `HttpOnly; SameSite=Strict; Path=/api/v1/auth` `nalunpos_rt`, con `Secure` siempre salvo en `Development` (mismo criterio que el backend). El arranque se restaura con `POST /api/v1/auth/refresh` a través de `SessionRefreshCoordinator` (single-flight por pestaña + Web Locks `nalunpos-session-refresh`), sin `/auth/me` y sin storage local. El logout limpia memoria, navega a `/login` y revoca la cookie de forma no bloqueante; si la revocación falla, la cookie sobrevive hasta su expiración.

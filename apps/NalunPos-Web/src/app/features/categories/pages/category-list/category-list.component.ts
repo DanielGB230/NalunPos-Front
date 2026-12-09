@@ -5,7 +5,8 @@ import type { PageEvent } from '@angular/material/paginator';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
 import { AppDatePipe } from '@nalunpos/shared/util';
-import type { AppError } from '@nalunpos/shared/data-access';
+import type { AppError, CategoryDto } from '@nalunpos/shared/data-access';
+import { CategoryApiService } from '@nalunpos/shared/data-access';
 import type {
   FilterDrawerConfig,
   MetricCardConfig,
@@ -20,8 +21,6 @@ import {
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
-import type { CategoryDto } from '../../models/category.interface';
-import { CategoryApiService } from '../../data-access/category-api.service';
 import { CategoryFormComponent } from '../../components/category-form/category-form.component';
 
 @Component({

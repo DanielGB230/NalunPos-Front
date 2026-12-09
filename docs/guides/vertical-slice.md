@@ -67,7 +67,7 @@ Estos invariantes **no se negocian** y no pueden diferirse a un slice posterior.
 
 ### 3.5 Frontend (NalunPos-Web)
 
-- HTTP solo en `@nalunpos/shared/data-access`.
+- HTTP solo en `@nalunpos/shared/data-access` cuando el servicio es transversal; `features/<feature>/data-access` cuando es exclusivo del feature (Paso 5).
 - Componentes `standalone: true` + `OnPush`, con Signals y Signal Forms (cero `ReactiveFormsModule`).
 - Tailwind v4 + SCSS (cero archivos `.css`), 0 `any` y 0 `eslint-disable` en producción.
 - Los E2E inspeccionan storage únicamente para afirmar ausencia de tokens; nunca para persistir sesión.

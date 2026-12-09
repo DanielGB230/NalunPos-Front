@@ -17,9 +17,9 @@ import { PurchaseOrderCreateComponent } from './features/purchases/components/pu
 import { PurchaseOrderReceiveComponent } from './features/purchases/components/purchase-order-receive/purchase-order-receive.component';
 import { PurchaseOrderListComponent } from './features/purchases/pages/purchase-order-list/purchase-order-list.component';
 import { WarehouseFormComponent } from './features/warehouses/components/warehouse-form/warehouse-form.component';
-import { CategoryApiService } from './features/categories/data-access/category-api.service';
 import {
   BranchApiService,
+  CategoryApiService,
   SupplierApiService,
   WarehouseApiService,
 } from '@nalunpos/shared/data-access';

@@ -1,5 +1,9 @@
 import type { Routes } from '@angular/router';
 
 export const productosRoutes: Routes = [
-  // TODO: Agregar rutas del feature 'productos'
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/product-list/product-list.component').then((m) => m.ProductListComponent),
+  },
 ];

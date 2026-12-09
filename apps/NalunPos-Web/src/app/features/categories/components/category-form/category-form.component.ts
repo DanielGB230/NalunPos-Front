@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import type { AppError } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
 import type {
+  AppError,
   CategoryDto,
   CreateCategoryRequest,
   UpdateCategoryRequest,
-} from '../../models/category.interface';
-import { CategoryApiService } from '../../data-access/category-api.service';
+} from '@nalunpos/shared/data-access';
+import { CategoryApiService } from '@nalunpos/shared/data-access';
+import { NotificationService } from '@nalunpos/shared/ui';
 
 export interface CategoryDialogData {
   category?: CategoryDto;

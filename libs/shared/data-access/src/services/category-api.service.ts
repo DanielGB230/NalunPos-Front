@@ -1,12 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import { type PagedResult, APP_CONFIG } from '@nalunpos/shared/data-access';
+import { APP_CONFIG } from '../config/app-config.token';
+import type { PagedResult } from '../interfaces/paged-result.interface';
 import type {
   CategoryDto,
   CreateCategoryRequest,
   UpdateCategoryRequest,
-} from '../models/category.interface';
+} from '../models/category.model';
 
 @Injectable({
   providedIn: 'root',

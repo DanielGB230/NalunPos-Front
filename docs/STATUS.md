@@ -2,7 +2,7 @@
 
 **Fecha de Actualización:** 2026-12-09  
 **Rama Base:** `main`  
-**Estado de Auditoría:** Vigente en rama `main` (DOC-1: entrega por vertical slices, medición de pruebas y registro de deuda heredada)
+**Estado de Auditoría:** Vigente en rama `main` (SLICE 1: catálogo de productos + stock inicial; DOC-1: entrega por vertical slices, medición de pruebas y registro de deuda heredada)
 
 Este documento refleja el estado real, empírico y verificable del frontend de NalunPos (`NalunPos-Front`). Toda métrica, cifra de cobertura, tamaño de bundle y resultado de seguridad proviene de ejecuciones directas realizadas en el entorno de integración continua y desarrollo.
 
@@ -14,9 +14,9 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 | :------------------------------------------ | :-----------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Arquitectura de Monorepo (Nx)**           |   Completo    | Angular 22 (zoneless), Tailwind CSS v4, Signals y Signal Forms, Nx 24.1.1, ESLint 10.16.0 Flat Config.                                                               |
 | **Políticas de Seguridad y CSP**            |   Completo    | Estrategia fail-closed, `verify:csp` en CI, SHA-256 en Beasties, segregación de entornos.                                                                            |
-| **Pruebas Unitarias (Vitest)**              |    Parcial    | 355 tests pasando en 39 archivos (100% éxito); `libs/shared/*` con 95.87% líneas (`libs/shared/auth` 100.00%), `apps/*` en 33.90%.                                   |
+| **Pruebas Unitarias (Vitest)**              |    Parcial    | 355 tests pasando en 39 archivos (100% éxito); `libs/shared/*` con 90.90% líneas (`libs/shared/auth` 100.00%), `apps/*` en 29.26%.                                   |
 | **Pruebas End-to-End (Playwright)**         |   Completo    | 15 tests E2E con mocks en CI + smoke real manual (`NalunPos-Web` con TenantAdmin en 4200 y `NalunPos-Admin-Web` con SuperAdmin en 4201) contra `NalunPos-Api` local. |
-| **Budgets de Producción**                   |   Completo    | `NalunPos-Admin-Web`: 457.46 kB; `NalunPos-Web`: 462.24 kB (ambos bajo el budget de 500 kB).                                                                         |
+| **Budgets de Producción**                   |   Completo    | `NalunPos-Admin-Web`: 458.23 kB; `NalunPos-Web`: 463.21 kB (ambos bajo el budget de 500 kB).                                                                         |
 | **Auditoría de Vulnerabilidades**           |  Controlado   | 0 vulnerabilidades altas/críticas; 12 bajas en devDependencies de tooling (`minimatch`, Nx).                                                                         |
 | **Contrato de Roles (Backend ↔ Frontend)** | **RESUELTO**  | **100% Cerrado (2026-11-12):** Roles canónicos + fail-closed (`ADR 0023` backend / `ADR 0015` frontend).                                                             |
 | **Contrato OpenAPI v1 y Tipos Tipados**     | **RESUELTO**  | **100% Cerrado (2026-11-13):** Snapshot determinista `openapi.v1.json` sincronizado con la API `d332c9e`, tipos generados sin deriva (`api:types:check`), ADR 0016.  |
@@ -30,8 +30,8 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 - **Archivos de Prueba:** 39 archivos contabilizados por `nx run-many -t test` (incluye 1 archivo de aserciones de tipo `auth-openapi-contract.test-d.ts`), todos en verde.
 - **Pruebas Unitarias:** 355 pruebas contabilizadas por `nx run-many -t test` (346 pruebas de runtime + 9 aserciones de tipo), 100% de éxito.
-- **Medición raíz (`npx vitest run --coverage`):** 38 archivos y 346 pruebas de runtime; la cobertura V8 corresponde a esta corrida.
-- **Cobertura Global del Monorepo:** 61.31% Líneas (905/1476), 60.61% Sentencias (994/1640), 65.50% Ramas (488/745), 50.80% Funciones (222/437).
+- **Medición raíz (`npx vitest run --coverage`, 2026-12-09 tras SLICE 1):** 38 archivos y 346 pruebas de runtime; la cobertura V8 corresponde a esta corrida.
+- **Cobertura Global del Monorepo:** 55.23% Líneas (907/1642), 54.77% Sentencias (998/1822), 58.65% Ramas (488/832), 45.03% Funciones (222/493).
 
 #### Desglose de Cobertura por Zona:
 
@@ -39,12 +39,12 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 | :------------------------------ | :---------------------: | :------------------------: |
 | `libs/shared/util`              |       **100.00%**       |          32 / 32           |
 | `libs/shared/auth`              |       **100.00%**       |         194 / 194          |
-| `libs/shared/data-access`       |       **98.10%**        |         103 / 105          |
+| `libs/shared/data-access`       |       **73.61%**        |         106 / 144          |
 | `libs/shared/ui`                |       **92.24%**        |         297 / 322          |
-| **Consolidado `libs/shared/*`** |       **95.87%**        |       **626 / 653**        |
-| **Consolidado `apps/*`**        |       **33.90%**        |       **279 / 823**        |
+| **Consolidado `libs/shared/*`** |       **90.90%**        |       **629 / 692**        |
+| **Consolidado `apps/*`**        |       **29.26%**        |       **278 / 950**        |
 
-Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.75% (227/715).
+Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 26.84% (226/842). La caída respecto a la medición previa corresponde al nuevo feature `productos` (lista y formulario) y a los servicios `ProductApiService`/`InventoryApiService`, incorporados sin specs de componente en este slice.
 
 #### Desglose de Pruebas por Proyecto (`npx nx run-many -t test --skip-nx-cache`):
 
@@ -76,10 +76,10 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.7
 
 | Aplicación           | Tamaño Raw Inicial | Transferencia Estimada | Budget Inicial Configurado | Margen Disponible |
 | :------------------- | :----------------: | :--------------------: | :------------------------: | :---------------: |
-| `NalunPos-Admin-Web` |   **457.46 kB**    |       103.33 kB        |         500.00 kB          |     +42.54 kB     |
-| `NalunPos-Web`       |   **462.24 kB**    |       106.05 kB        |         500.00 kB          |     +37.76 kB     |
+| `NalunPos-Admin-Web` |   **458.23 kB**    |       103.38 kB        |         500.00 kB          |     +41.77 kB     |
+| `NalunPos-Web`       |   **463.21 kB**    |       106.11 kB        |         500.00 kB          |     +36.79 kB     |
 
-- Medición del 2026-12-08 con `--skip-nx-cache`; los hashes de archivo cambian en cada build y no se citan como métrica estable.
+- Medición del 2026-12-09 (tras SLICE 1) con `--skip-nx-cache`; los hashes de archivo cambian en cada build y no se citan como métrica estable.
 
 ### 2.4 Auditoría de Seguridad de Dependencias (`npm audit`)
 
@@ -95,8 +95,8 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.7
 
 ### 1. Cobertura de Pruebas Unitarias en Pantallas Operativas (`apps/*`)
 
-- **Estado:** Las librerías compartidas cuentan con **95.87%** de cobertura (626/653), pero las páginas operativas de `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` presentan un **33.90%** de cobertura de líneas (279/823; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 31.75%).
-- **Alcance Afectado:** `category-list`, `category-form`, `kardex`, `stock-adjustment-form`, `stock-list`, `purchase-order-create`, `purchase-order-receive`, `supplier-form`, `supplier-list`, `warehouse-form`.
+- **Estado:** Las librerías compartidas cuentan con **90.90%** de cobertura (629/692), pero las páginas operativas de `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` presentan un **29.26%** de cobertura de líneas (278/950; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 26.84%).
+- **Alcance Afectado:** `category-list`, `category-form`, `product-list`, `product-form`, `kardex`, `stock-adjustment-form`, `stock-list`, `purchase-order-create`, `purchase-order-receive`, `supplier-form`, `supplier-list`, `warehouse-form`.
 - **Plan de Acción:** Extender specs unitarios con los 4 estados de componente (`loading`, `empty`, `error`, `success`) por vertical slices, no por fases ni micro-bloques (reemplazado por el ADR 0019).
 
 ### 2. Fase F1: Refresh Token en Cookie HttpOnly y Permisos Efectivos — **RESUELTO (2026-11-26)**
@@ -139,7 +139,7 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.7
 
 - **Estado:** **RESUELTO (100% Cerrado)** el **2026-11-13**. Se adoptó `openapi-typescript` (~7.13.0, MIT) como devDependency para generar tipos estáticos TypeScript nativos desde el snapshot `openapi.v1.json` del backend (ADR 0024).
 - **Evidencia en Frontend (`NalunPos-Front`, [ADR 0016](./architecture/adr/0016-openapi-generated-contract-types.md)):**
-  - `libs/shared/data-access/openapi/openapi.v1.json`: Snapshot sincronizado desde `NalunPos-Api` `d332c9e` el **2026-12-08**; SHA256 `C04CAAA768A1580774830B3DC73C9C3DC246337CB6A5FB7445852F9290551403`.
+  - `libs/shared/data-access/openapi/openapi.v1.json`: Snapshot sincronizado desde `NalunPos-Api` en SLICE 1 el **2026-12-09** (sin stock inicial en `CreateProductRequest` y con `401/403/409` documentados); SHA256 `29C443B9074DA00BC9E7407B22D1F06CBCAAD52EF15207B55CFCBAA4E78FEC45`.
   - `tools/generate-api-types.mjs`: Script generador con verificación fail-closed (0 `any`, 0 `eslint-disable`, formato Prettier con `endOfLine: 'lf'`).
   - `libs/shared/data-access/src/generated/openapi.types.ts`: Tipos exportados vía `@nalunpos/shared/data-access` (excluido de cobertura V8 al ser 100% definiciones de tipos sin sentencias runtime).
   - `libs/shared/auth/src/interfaces/auth-openapi-contract.test-d.ts`: Suite de pruebas estáticas con `expectTypeOf` de Vitest Typecheck (`npm run test:types`) garantizando compatibilidad de `LoginRequest`, `AuthResponse`, `WarehouseDto` y `CreateWarehouseRequest`.
@@ -171,3 +171,13 @@ Este apartado deja constancia de deudas heredadas para que no se pierdan. DOC-1 
 #### 10.3 Nota de medición de pruebas
 
 La cifra de **355 pruebas en 39 archivos** proviene de `npx nx run-many -t test --skip-nx-cache` e incluye 9 aserciones de tipo del archivo `auth-openapi-contract.test-d.ts`. La corrida raíz `npx vitest run --coverage` ejecuta **346 pruebas de runtime en 38 archivos**, que es la base de las cifras de cobertura de este documento. Ambas mediciones se realizaron el **2026-12-09** sobre el mismo árbol de código.
+
+### 11. Deuda UI/UX de SLICE 1 (Catálogo de Productos) — **ABIERTA (2026-12-09)**
+
+- **Estado:** la capacidad principal (listar/buscar/crear/editar productos y registrar stock inicial vía Inventario) está entregada. Queda deuda absorbible para el siguiente slice:
+  - La lista de productos no muestra stock: `ProductDto.StockQuantity` está fijado en `0` en el backend y el catálogo no debe mutar stock. Se resolverá con una consulta de stock por producto o una vista de Inventario dedicada.
+  - El filtro por categoría no está cableado en la barra rápida (solo búsqueda y estado); el contrato `GetProductsRequest.CategoryId` ya lo soporta.
+  - `product-list` y `product-form` no tienen specs de componente (los cuatro estados `loading/empty/error/success`); se cubrirán en el slice de endurecimiento de UI.
+  - El formulario de edición no permite modificar costo ni SKU (el contrato `UpdateProductRequest` no los expone); solo nombre, descripción, código de barras, categoría y precio.
+  - El stock inicial usa el almacén por defecto del tenant (no hay selector de almacén) para no exigir permisos de Inventario al abrir el catálogo.
+- **Condición de salida:** cada punto se cierra con su prueba o con la consulta/contrato correspondiente, sin micro-fases (ADR 0019).

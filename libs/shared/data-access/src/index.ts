@@ -17,6 +17,9 @@ export * from './models/warehouse.model';
 export * from './models/branch.model';
 export * from './models/supplier.model';
 export * from './models/tenant.model';
+export * from './models/category.model';
+export * from './models/product.model';
+export * from './models/inventory.model';
 
 // Contratos y tipos generados desde OpenAPI v1
 export * from './generated/openapi.types';
@@ -25,3 +28,6 @@ export * from './generated/openapi.types';
 export * from './services/warehouse-api.service';
 export * from './services/branch-api.service';
 export * from './services/supplier-api.service';
+export * from './services/category-api.service';
+export * from './services/product-api.service';
+export * from './services/inventory-api.service';
