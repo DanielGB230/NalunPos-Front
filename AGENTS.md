@@ -222,6 +222,7 @@ Cualquier cambio estructural, introducción de una nueva librería, alteración 
 2. **Numeración:** Consecutiva de 4 dígitos, ej. `0015-<titulo-en-kebab-case>.md`.
 3. **Formato:** Estructura basada en MADR con formato mínimo obligatorio: **`Contexto, Decisión, Consecuencias`** (dejando `Alternativas Evaluadas` como sección recomendada cuando aplique, no obligatoria).
 4. **Registro:** Añadir la entrada al índice maestro en [`docs/architecture/adr/README.md`](./docs/architecture/adr/README.md) y referenciarlo en [`docs/architecture/architecture.md`](./docs/architecture/architecture.md).
+5. **Modo de entrega:** todo trabajo nuevo se planifica como vertical slice conforme al [ADR 0019](./docs/architecture/adr/0019-entrega-por-vertical-slices.md) y la [Guía de Entrega por Vertical Slices](./docs/guides/vertical-slice.md). No se admiten sub-fases ni micro-bloques; el slice cambia el ritmo, no la arquitectura.
 
 ---
 
@@ -229,15 +230,15 @@ Cualquier cambio estructural, introducción de una nueva librería, alteración 
 
 El estado con cifras y fecha vigente está detallado en [`docs/STATUS.md`](./docs/STATUS.md):
 
-1. **Cobertura Real por Zonas (`npx vitest run --coverage`):**
-   - **Métricas Globales del Monorepo:** 46.86% de líneas (308 pruebas en 35 suites pasando al 100%; 651/1389 líneas, 730/1552 stmts, 339/717 ramas, 184/419 funciones).
-   - **Zona de Librerías Core (`libs/shared/*`):** **95.75% de líneas** (541/565 líneas cubiertas):
-     - `libs/shared/util`: **100.00% líneas** (32/32 líneas, 39/39 stmts, 3/3 funciones).
-     - `libs/shared/auth`: **100.00% líneas** (194/194 líneas, 208/208 stmts, 56/56 funciones; 99.29% ramas).
-     - `libs/shared/data-access`: **97.78% líneas** (88/90 líneas, 92/94 stmts, 25/25 funciones).
-     - `libs/shared/ui`: **91.16% líneas** (227/249 líneas, 264/286 stmts, 62/65 funciones).
-   - **Zona de Aplicaciones (`apps/*`):** **13.35% de líneas** (110/824 líneas cubiertas):
-     - La mayor parte de vistas operativas y componentes en `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` carecen de tests unitarios de componente, lo que constituye la deuda prioritaria a saldar en la **Fase 1** del frontend.
+1. **Cobertura Real por Zonas (`npx vitest run --coverage`, medición 2026-12-09):**
+   - **Métricas Globales del Monorepo:** 61.31% de líneas (905/1476); 60.61% sentencias (994/1640), 65.50% ramas (488/745), 50.80% funciones (222/437). Medición raíz: 346 pruebas de runtime en 38 archivos; `nx run-many -t test` contabiliza 355 pruebas en 39 archivos al incluir 9 aserciones de tipo.
+   - **Zona de Librerías Core (`libs/shared/*`):** **95.87% de líneas** (626/653 líneas cubiertas):
+     - `libs/shared/util`: **100.00% líneas** (32/32 líneas).
+     - `libs/shared/auth`: **100.00% líneas** (194/194 líneas).
+     - `libs/shared/data-access`: **98.10% líneas** (103/105 líneas).
+     - `libs/shared/ui`: **92.24% líneas** (297/322 líneas).
+   - **Zona de Aplicaciones (`apps/*`):** **33.90% de líneas** (279/823 líneas cubiertas; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 31.75%):
+     - La mayor parte de vistas operativas y componentes en `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` carecen de tests unitarios de componente, lo que constituye la deuda prioritaria a saldar por vertical slices (ADR 0019), no por fases.
 2. **Autenticación Zero-Trust (ADR 0012) — RESUELTO (2026-11-26):**
    - El access token vive solo en memoria (`AuthService`) y el refresh token en la cookie `HttpOnly; SameSite=Strict; Path=/api/v1/auth` `nalunpos_rt`, con `Secure` siempre salvo en `Development` (mismo criterio que el backend). El arranque se restaura con `POST /api/v1/auth/refresh` a través de `SessionRefreshCoordinator` (single-flight por pestaña + Web Locks `nalunpos-session-refresh`), sin `/auth/me` y sin storage local. El logout limpia memoria, navega a `/login` y revoca la cookie de forma no bloqueante; si la revocación falla, la cookie sobrevive hasta su expiración.
    - **Smoke real manual:** `e2e/real/web-session-real.smoke.spec.ts` valida en `NalunPos-Web` (`4200`) login `TenantAdmin` (aprovisionado por API real en `tenant-admin-real.fixture.ts`, sin imprimir ni persistir su contraseña) → recarga con refresh → ruta protegida `/categorias` → logout → refresh posterior fallido; `e2e/real/session-real.smoke.spec.ts` conserva el ciclo SuperAdmin en `NalunPos-Admin-Web` (`4201`). Ambos miden 1 `POST /auth/refresh` por recarga y 0 respuestas 429. No se ejecutan en CI.
@@ -245,11 +246,11 @@ El estado con cifras y fecha vigente está detallado en [`docs/STATUS.md`](./doc
 3. **Deuda de Landing Page:**
    - La etiqueta `scope:landing` está reservada en las reglas de ESLint, pero la aplicación correspondiente aún no ha sido generada en `apps/`.
 4. **Tipado `any` en Pruebas Unitarias de UI:**
-   - Existen exactamente **46 ocurrencias de `as any`** y **1 ocurrencia de `: any`** (en `header.component.spec.ts:17`), totalizando 47 usos de `any` concentrados exclusivamente en `libs/shared/ui/src/**/*.spec.ts` catalogados para refactorización en fases de limpieza de tests.
+   - Existen exactamente **37 ocurrencias de `as any`** y **1 ocurrencia de `: any`** (en `header.component.spec.ts:17`), totalizando 38 usos de `any` concentrados exclusivamente en `libs/shared/ui/src/**/*.spec.ts` catalogados para refactorización en slices de limpieza de tests.
 5. **Endpoints de Almacenes Pendientes en Backend:**
    - En `WarehouseApiService`, los métodos de modificación (`PUT`, `PATCH status`, `PATCH default`) lanzan errores descriptivos en espera de disponibilidad de endpoints en la API.
 6. **Normalización de Encabezados en ADRs Históricos:**
-   - De los 17 ADRs existentes (`0001` a `0017`), **7 ADRs** (`0003`, `0004`, `0009`, `0012`, `0015`, `0016` y `0017`) cumplen explícitamente con los tres encabezados mínimos (`Contexto`, `Decisión`, `Consecuencias`). Los **10 ADRs restantes** (`0001`, `0002`, `0005`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014`) no cuentan con la terna completa (los ADRs `0001`, `0002`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014` carecen de `## Contexto` explícito al residir en el párrafo introductorio o en razones, y el ADR `0005` carece de `## Consecuencias`), quedando catalogados para normalización en una tarea futura de limpieza documental sin alterar sus decisiones.
+   - De los 19 ADRs existentes (`0001` a `0019`), **9 ADRs** (`0003`, `0004`, `0009`, `0012`, `0015`, `0016`, `0017`, `0018` y `0019`) cumplen explícitamente con los tres encabezados mínimos (`Contexto`, `Decisión`, `Consecuencias`). Los **10 ADRs restantes** (`0001`, `0002`, `0005`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014`) no cuentan con la terna completa (los ADRs `0001`, `0002`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014` carecen de `## Contexto` explícito al residir en el párrafo introductorio o en razones, y el ADR `0005` carece de `## Consecuencias`), quedando catalogados para normalización en una tarea futura de limpieza documental sin alterar sus decisiones.
 7. **Mapeo de rol de la sesión, contrato canónico y separación por app — RESUELTO (100% Cerrado — 2026-11-12):**
    - **Evidencia en Backend (`NalunPos-Api` commit `6bc7cb0`, `ADR 0023`):**
      - `docs/architecture/adr/0023-contrato-de-roles-y-sesion-de-autenticacion.md:1-99`: Formaliza los 5 roles canónicos (`PlatformRoles.SuperAdmin`, `TenantRoles`), resolución fail-closed bajo RLS y contrato estable HTTP/JWT.
@@ -304,7 +305,7 @@ El repositorio cuenta con skills de agentes estructurados en `.agents/skills/` q
 
 ### 10.2 Jerarquía normativa (precedencia inquebrantable)
 
-1. **ADRs vigentes** en `docs/architecture/adr/` (ADR 0001 a ADR 0017) y las guardas de CI.
+1. **ADRs vigentes** en `docs/architecture/adr/` (ADR 0001 a ADR 0019) y las guardas de CI.
 2. **`AGENTS.md`** (este documento), incluida la Tabla de Blindaje Arquitectónico de §10.3.
 3. **Skills versionados** en `NalunPos-Front/.agents/skills/`.
 4. **`modern-web-guidance`** y cualquier guía externa: referencia de sintaxis, nunca autoridad arquitectónica.
@@ -345,8 +346,9 @@ Ninguna recomendación de `modern-web-guidance` autoriza una excepción. Si una 
 - **Estado y Métricas Reales:** [`docs/STATUS.md`](./docs/STATUS.md)
 - **Guía de Despliegue en Producción:** [`docs/deployment.md`](./docs/deployment.md)
 - **Guía para Nuevas Features:** [`docs/guides/new-feature.md`](./docs/guides/new-feature.md)
+- **Guía de Entrega por Vertical Slices:** [`docs/guides/vertical-slice.md`](./docs/guides/vertical-slice.md)
 - **Guía de Contribución y DoD:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 - **Política de Seguridad:** [`SECURITY.md`](./SECURITY.md)
 - **Arquitectura Frontend:** [`docs/architecture/architecture.md`](./docs/architecture/architecture.md)
-- **Registro de ADRs (0001 a 0017):** [`docs/architecture/adr/README.md`](./docs/architecture/adr/README.md)
+- **Registro de ADRs (0001 a 0019):** [`docs/architecture/adr/README.md`](./docs/architecture/adr/README.md)
 - **Cabeceras HTTP y Content Security Policy:** [`docs/security/headers-and-csp.md`](./docs/security/headers-and-csp.md)

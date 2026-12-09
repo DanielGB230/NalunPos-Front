@@ -1,8 +1,8 @@
 # Estado Vivo del Monorepo (STATUS)
 
-**Fecha de Actualización:** 2026-12-08  
+**Fecha de Actualización:** 2026-12-09  
 **Rama Base:** `main`  
-**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contratos de Escritura F1.J.0.f.1, Mensajes Seguros 5xx y Sincronización de Signal Forms F1.J.0.f.2)
+**Estado de Auditoría:** Vigente en rama `main` (DOC-1: entrega por vertical slices, medición de pruebas y registro de deuda heredada)
 
 Este documento refleja el estado real, empírico y verificable del frontend de NalunPos (`NalunPos-Front`). Toda métrica, cifra de cobertura, tamaño de bundle y resultado de seguridad proviene de ejecuciones directas realizadas en el entorno de integración continua y desarrollo.
 
@@ -20,6 +20,7 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 | **Auditoría de Vulnerabilidades**           |  Controlado   | 0 vulnerabilidades altas/críticas; 12 bajas en devDependencies de tooling (`minimatch`, Nx).                                                                         |
 | **Contrato de Roles (Backend ↔ Frontend)** | **RESUELTO**  | **100% Cerrado (2026-11-12):** Roles canónicos + fail-closed (`ADR 0023` backend / `ADR 0015` frontend).                                                             |
 | **Contrato OpenAPI v1 y Tipos Tipados**     | **RESUELTO**  | **100% Cerrado (2026-11-13):** Snapshot determinista `openapi.v1.json` sincronizado con la API `d332c9e`, tipos generados sin deriva (`api:types:check`), ADR 0016.  |
+| **Modo de Entrega**                         |  **VIGENTE**  | **Adoptado (2026-12-09):** Vertical slices, sin sub-fases ni micro-bloques (`ADR 0019` frontend / `ADR 0040` backend). Cambia el ritmo, no la arquitectura.          |
 
 ---
 
@@ -27,8 +28,9 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 ### 2.1 Pruebas Unitarias y Cobertura V8 (`npx vitest run --coverage`)
 
-- **Archivos de Prueba:** 39 pasados de 39 ejecutados.
-- **Pruebas Unitarias:** 355 pasadas de 355 ejecutadas (100% de éxito).
+- **Archivos de Prueba:** 39 archivos contabilizados por `nx run-many -t test` (incluye 1 archivo de aserciones de tipo `auth-openapi-contract.test-d.ts`), todos en verde.
+- **Pruebas Unitarias:** 355 pruebas contabilizadas por `nx run-many -t test` (346 pruebas de runtime + 9 aserciones de tipo), 100% de éxito.
+- **Medición raíz (`npx vitest run --coverage`):** 38 archivos y 346 pruebas de runtime; la cobertura V8 corresponde a esta corrida.
 - **Cobertura Global del Monorepo:** 61.31% Líneas (905/1476), 60.61% Sentencias (994/1640), 65.50% Ramas (488/745), 50.80% Funciones (222/437).
 
 #### Desglose de Cobertura por Zona:
@@ -95,7 +97,7 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.7
 
 - **Estado:** Las librerías compartidas cuentan con **95.87%** de cobertura (626/653), pero las páginas operativas de `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` presentan un **33.90%** de cobertura de líneas (279/823; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 31.75%).
 - **Alcance Afectado:** `category-list`, `category-form`, `kardex`, `stock-adjustment-form`, `stock-list`, `purchase-order-create`, `purchase-order-receive`, `supplier-form`, `supplier-list`, `warehouse-form`.
-- **Plan de Acción:** Extender specs unitarios con los 4 estados de componente (`loading`, `empty`, `error`, `success`) en las siguientes fases.
+- **Plan de Acción:** Extender specs unitarios con los 4 estados de componente (`loading`, `empty`, `error`, `success`) por vertical slices, no por fases ni micro-bloques (reemplazado por el ADR 0019).
 
 ### 2. Fase F1: Refresh Token en Cookie HttpOnly y Permisos Efectivos — **RESUELTO (2026-11-26)**
 
@@ -117,7 +119,7 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.7
 
 ### 6. Normalización de Encabezados en ADRs Históricos
 
-- **Estado:** De los 18 ADRs (`0001` a `0018`), **8 ADRs** (`0003`, `0004`, `0009`, `0012`, `0015`, `0016`, `0017` y `0018`) cuentan con la estructura completa de encabezados estándar (`## Contexto`, `## Decisión`, `## Consecuencias`). Los 10 ADRs históricos restantes (`0001`, `0002`, `0005`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014`) están catalogados para normalización de encabezados en una tarea futura de limpieza documental.
+- **Estado:** De los 19 ADRs (`0001` a `0019`), **9 ADRs** (`0003`, `0004`, `0009`, `0012`, `0015`, `0016`, `0017`, `0018` y `0019`) cuentan con la estructura completa de encabezados estándar (`## Contexto`, `## Decisión`, `## Consecuencias`). Los 10 ADRs históricos restantes (`0001`, `0002`, `0005`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014`) están catalogados para normalización de encabezados en una tarea futura de limpieza documental.
 
 ### 7. Contrato de Roles y Sesión Fail-Closed — **RESUELTO (100% Cerrado — 2026-11-12)**
 
@@ -143,9 +145,29 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.7
   - `libs/shared/auth/src/interfaces/auth-openapi-contract.test-d.ts`: Suite de pruebas estáticas con `expectTypeOf` de Vitest Typecheck (`npm run test:types`) garantizando compatibilidad de `LoginRequest`, `AuthResponse`, `WarehouseDto` y `CreateWarehouseRequest`.
   - Scripts `api:types` y `api:types:check` en `package.json` integrados en el pipeline de CI (`.github/workflows/ci.yml`).
 
-### 9. Avisos Bajos de `minimatch` en Tooling — **DEUDA EXTERNA (2026-12-08)**
+### 9. Avisos Bajos de `minimatch` en Tooling — **DEUDA EXTERNA (2026-12-09)**
 
-- **Estado:** 12 avisos de severidad baja (`GHSA-3924-r96c-gp9w`, rango `>=11.0.6 <=11.0.9`) que `npm audit` mantiene visibles; `npm audit --audit-level=high` y `npm audit --omit=dev` pasan con código de salida 0.
+- **Estado:** 12 avisos de severidad baja (`GHSA-3924-r96c-gp9w`, rango `>=11.0.6 <=11.0.9`) re-medidos el **2026-12-09**; `npm audit --audit-level=high` y `npm audit --omit=dev` pasan con código de salida 0.
 - **Causa raíz:** `minimatch` es transitiva de la línea actual de Nx 24.1.1 (`@nx/devkit`, `@nx/js`, `@nx/eslint`, `@nx/playwright`, `@nx/vite`, `@nx/web`, `@nx/workspace`, `nx`). La corrección exige una versión de `minimatch` fuera del rango que fija el tooling actual.
 - **Impacto:** exclusivamente tooling de desarrollo; no se distribuye en los bundles de producción ni en runtime.
-- **Acción de seguimiento:** planificar la actualización coordinada de Nx (sin `--force` y con la suite completa como red de seguridad) en una fase propia. Mientras tanto, la deuda permanece documentada y visible en CI, sin ocultarla ni relajar el umbral de auditoría.
+- **Acción de seguimiento:** planificar la actualización coordinada de Nx (sin `--force` y con la suite completa como red de seguridad) en un slice propio. Mientras tanto, la deuda permanece documentada y visible en CI, sin ocultarla ni relajar el umbral de auditoría.
+
+### 10. Deudas Heredadas Registradas en DOC-1 — **SIN RESOLVER (2026-12-09)**
+
+Este apartado deja constancia de deudas heredadas para que no se pierdan. DOC-1 es una tarea de documentación: **no resuelve ninguna de ellas**.
+
+#### 10.1 Avisos bajos de `npm audit` (abierta)
+
+- **Estado:** 12 vulnerabilidades de severidad baja, todas transitivas de `minimatch 11.0.6 – 11.0.9` en la línea de tooling de Nx. Re-medidas el **2026-12-09**.
+- **Evidencia:** `npm audit --audit-level=high` devuelve código de salida 0; `npm audit --omit=dev` devuelve 0 vulnerabilidades.
+- **Registro:** el detalle, causa raíz y condición de salida están en el apartado 9 de este documento. No se resuelve en DOC-1.
+
+#### 10.2 Handlers con `err?.error?.detail` (cerrada, no es deuda abierta)
+
+- **Estado:** **cerrada** en el commit `4c40b83` (2026-12-08), dentro del cierre de mensajes seguros 5xx. La búsqueda ejecutada el **2026-12-09** sobre `apps/**/*.ts` y `libs/**/*.ts` devuelve **0 ocurrencias** de `err?.error?.detail`.
+- **Qué se hizo:** los handlers tipados usan `AppError` y `getSafeMessage`; los 5xx no exponen `detail` ni `title` del `ProblemDetails` original.
+- **Registro:** se conserva como deuda heredada **histórica** para trazabilidad. No se lista como pendiente porque no quedan ocurrencias verificables.
+
+#### 10.3 Nota de medición de pruebas
+
+La cifra de **355 pruebas en 39 archivos** proviene de `npx nx run-many -t test --skip-nx-cache` e incluye 9 aserciones de tipo del archivo `auth-openapi-contract.test-d.ts`. La corrida raíz `npx vitest run --coverage` ejecuta **346 pruebas de runtime en 38 archivos**, que es la base de las cifras de cobertura de este documento. Ambas mediciones se realizaron el **2026-12-09** sobre el mismo árbol de código.

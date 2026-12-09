@@ -2,7 +2,9 @@
 
 Esta guía establece el procedimiento estándar, la arquitectura modular y las reglas de diseño para incorporar un nuevo módulo o funcionalidad (feature) dentro del monorepo **NalunPos-Front**.
 
-Todos los lineamientos están fundamentados en las Decisiones de Arquitectura vigentes (**ADR 0001** a **ADR 0016**) y las restricciones del linter en `eslint.config.js`.
+Todos los lineamientos están fundamentados en las Decisiones de Arquitectura vigentes (**ADR 0001** a **ADR 0019**) y las restricciones del linter en `eslint.config.js`.
+
+> **Nota de vigencia (2026-12-09):** la estructura de carpetas y la separación contenedor/presentación de esta guía siguen vigentes. La **secuencia de entrega por fases o micro-bloques queda reemplazada por el [ADR 0019](../architecture/adr/0019-entrega-por-vertical-slices.md)** y su [Guía de Entrega por Vertical Slices](./vertical-slice.md). Un slice se corta por capacidad observable, no por capa técnica.
 
 ---
 

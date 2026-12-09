@@ -50,10 +50,10 @@ npm run api:types:check
 ### 5. Pruebas Unitarias y Cobertura (Vitest)
 
 ```bash
-# Ejecutar suite completa de pruebas unitarias (246 tests en 29 suites)
+# Ejecutar suite completa de pruebas unitarias (346 pruebas de runtime en 38 archivos; nx contabiliza 355 con 9 aserciones de tipo)
 npx vitest run
 
-# Ejecutar pruebas unitarias con reporte de cobertura de código v8 (45.76% líneas global; por librería: util 100%, auth 100%, data-access 98.13%, ui 91.16%)
+# Ejecutar pruebas unitarias con reporte de cobertura de código v8 (61.31% líneas global; por librería: util 100%, auth 100%, data-access 98.10%, ui 92.24%)
 npx vitest run --coverage
 ```
 
@@ -115,9 +115,10 @@ NalunPos-Front/
 │   ├── architecture/
 │   │   ├── architecture.md     # Documento maestro de arquitectura frontend
 │   │   ├── history/            # Registros históricos de refactorizaciones de hitos
-│   │   └── adr/                # Registro de Decisiones de Arquitectura (ADR 0001 - 0015)
+│   │   └── adr/                # Registro de Decisiones de Arquitectura (ADR 0001 - 0019)
 │   ├── guides/
-│   │   └── new-feature.md      # Guía estándar para creación de nuevas features
+│   │   ├── new-feature.md      # Guía estándar para creación de nuevas features
+│   │   └── vertical-slice.md   # Guía de entrega por vertical slices (ADR 0019)
 │   ├── security/
 │   │   └── headers-and-csp.md  # Cabeceras de seguridad y Content Security Policy
 │   ├── deployment.md           # Guía de despliegue estático, runtime config y cabeceras
@@ -142,8 +143,9 @@ NalunPos-Front/
 - **Estado Vivo y Métricas Reales:** [`docs/STATUS.md`](./docs/STATUS.md)
 - **Guía de Despliegue en Producción:** [`docs/deployment.md`](./docs/deployment.md)
 - **Guía para Creación de Nuevas Features:** [`docs/guides/new-feature.md`](./docs/guides/new-feature.md)
+- **Guía de Entrega por Vertical Slices:** [`docs/guides/vertical-slice.md`](./docs/guides/vertical-slice.md)
 - **Arquitectura del Sistema Frontend:** [`docs/architecture/architecture.md`](./docs/architecture/architecture.md)
-- **Registro de Decisiones de Arquitectura (ADR 0001 - 0016):** [`docs/architecture/adr/README.md`](./docs/architecture/adr/README.md)
+- **Registro de Decisiones de Arquitectura (ADR 0001 - 0019):** [`docs/architecture/adr/README.md`](./docs/architecture/adr/README.md)
 - **Directrices de Seguridad HTTP y CSP:** [`docs/security/headers-and-csp.md`](./docs/security/headers-and-csp.md)
 
 ---
@@ -158,4 +160,4 @@ NalunPos-Front/
 - **Tipografías**: 100% auto-alojadas con `@fontsource` (Plus Jakarta Sans, Inter, JetBrains Mono, Material Symbols) — Cero peticiones externas a CDNs.
 - **Configuración de Runtime**: 12-factor compliant inyectada vía token `APP_CONFIG`. En producción, `/config.json` es suministrado externamente por el hosting conforme al [ADR 0014](./docs/architecture/adr/0014-canonical-api-origin-and-csp.md).
 - **Seguridad y Contratos**: 0 usos de `innerHTML` o `bypassSecurityTrust*`. CSP estricta en producción: sin `'unsafe-inline'` en `script-src` (hashes SHA-256 para scripts inline); `style-src` permite `'unsafe-inline'` por requerimiento de Tailwind CSS v4 y Angular Material ([ADR 0014](./docs/architecture/adr/0014-canonical-api-origin-and-csp.md)). Contrato canónico de roles y sesión _fail-closed_ ([ADR 0015](./docs/architecture/adr/0015-fail-closed-session-role-contract.md)). Generación determinista de tipos desde OpenAPI v1 sin drift ([ADR 0016](./docs/architecture/adr/0016-openapi-generated-contract-types.md)). Registro propuesto de in-memory auth con HttpOnly cookie ([ADR 0012](./docs/architecture/adr/0012-in-memory-token-storage-and-httponly-refresh-cookie.md)). Deduplicación canónica de datos y tokens ([ADR 0013](./docs/architecture/adr/0013-canonical-data-access-and-ui-tokens-deduplication.md)).
-- **Documentación de Decisiones**: Ver índice completo en [ADR README](./docs/architecture/adr/README.md) (ADR 0001 a 0016) y [Arquitectura](./docs/architecture/architecture.md).
+- **Documentación de Decisiones**: Ver índice completo en [ADR README](./docs/architecture/adr/README.md) (ADR 0001 a 0019), la [Guía de Entrega por Vertical Slices](./docs/guides/vertical-slice.md) y [Arquitectura](./docs/architecture/architecture.md).
