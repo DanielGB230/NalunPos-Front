@@ -27,16 +27,24 @@ Se adopta la entrega por **vertical slices** para todo trabajo nuevo en ambos re
 
 > **Principio rector (literal):** el vertical slice cambia el **RITMO** de entrega, **no la ARQUITECTURA**. Se respeta el monolito modular, un handler por archivo, los límites entre módulos, el aislamiento multi-tenant y las guardas de CI. Cada slice se diseña para escalar. Está prohibido construir «a la bolada», saltarse invariantes o duplicar capacidades: **primero se busca y se reutiliza**. Pragmatismo significa **sin sub-fases y sin sobreingeniería (YAGNI)**, no significa **sin diseño**.
 
-Reglas vinculantes:
+Criterios de aprobación (los cuatro, sin genéricos):
 
-1. **Un slice es una capacidad observable de punta a punta**, no una capa ni un micro-bloque. Atraviesa solo las capas que la capacidad necesita.
-2. **No se permiten sub-fases ni micro-bloques.** Si la capacidad no cabe, se reduce el alcance; no se fragmenta por capa técnica.
-3. **Cada slice se diseña para escalar:** contrato primero, tenant y RLS, concurrencia e idempotencia cuando aplique, y pruebas proporcionales al riesgo.
-4. **La arquitectura permanece intacta:** monolito modular, un handler por archivo, límites de módulo, multi-tenant, contratos OpenAPI y guardas de CI. Un cambio que rompa cualquiera de estos puntos exige un ADR propio, no una excepción dentro del slice.
-5. **Reutilización obligatoria:** antes de crear, se busca en handlers, queries, repositorios, servicios, componentes y tokens existentes. Se reutiliza o se extiende la ubicación canónica; no se duplica una capacidad.
-6. **Un slice deja el sistema desplegable o reversible:** sin migraciones a medias, sin endpoints huérfanos que rompan el arranque y sin deuda que oculte un invariante.
-7. **La deuda absorbible se registra** con fecha, motivo y condición de salida. Los invariantes de la guía (sección 3) nunca se registran como deuda.
-8. **El cierre exige evidencia:** capacidad demostrada, contrato y tipos sincronizados, pruebas verdes y CI en verde. No se empuja con CI rojo.
+1. **Commit nuevo + push con SHA y CI en verde en ambos repos (API y Front).** No se usa `--amend` ni `--force`.
+2. **Mínimo 2 pruebas de integración reales contra SQL Server pasando:** una funcional de punta a punta y una obligatoria de aislamiento cross-tenant. Prohibidas las baterías de unitarias con mocks; solo se añaden pruebas donde hay riesgo.
+3. **Flujo funcional completo en NalunPos-Web.**
+4. **Atomicidad estricta en operaciones críticas:** un único `SaveChangesAsync` que incluya `StockLevel` + `InventoryMovement` + `OutboxMessages`.
+
+Las mejoras menores de UI/UX o ergonomía se anotan como deuda técnica y las absorbe el siguiente slice, sin micro-fases.
+
+### Invariantes que NUNCA pasan como deuda (resumen)
+
+El detalle completo está en la [sección 3 de la guía](../../guides/vertical-slice.md#3-b-invariantes-que-nunca-pasan-como-deuda). En resumen:
+
+- **Multi-tenant (pool model):** toda entidad de negocio implementa `ITenantOwnedEntity` con `TenantGuard (Guid tenantId)`, `Global Query Filters`, RLS de SQL Server con `SESSION_CONTEXT`, comandos con `[RequiresTenant]` + `[HasPermission]` y claves de caché `cache:{tenantId}:...`.
+- **Stock y concurrencia multi-caja:** toda mutación actualiza `StockLevel` (`RowVersion`, `409 Conflict` ante colisión) e inserta el asiento inmutable en `InventoryMovement` (ledger append-only) más los eventos en `OutboxMessages`, todo en un único `SaveChangesAsync`.
+- **Monolito modular:** carpetas por módulo, sin referencias cruzadas (comunicación vía `IntegrationEvents`), `TimeProvider`, propiedades `*Utc` y `Guid.CreateVersion7()`.
+- **OpenAPI v1:** todo cambio de endpoints o DTOs actualiza `docs/api/openapi.v1.json` y regenera `libs/shared/data-access/src/generated/openapi.types.ts` con `npm run api:types` en el Front antes de tocar componentes.
+- **Frontend (NalunPos-Web):** HTTP solo en `@nalunpos/shared/data-access`, componentes `standalone: true` + `OnPush`, Signals/Signal Forms (cero `ReactiveFormsModule`), Tailwind v4 + SCSS (cero `.css`), 0 `any`, 0 `eslint-disable`.
 
 La [Guía de Entrega por Vertical Slices](../../guides/vertical-slice.md) contiene los criterios de aprobación (a), los invariantes que nunca pasan como deuda (b), la deuda absorbible (c), la plantilla de slice (d), el orden de módulos (e) y la regla de reutilización (f). Es de cumplimiento obligatorio y se actualiza con el mismo ADR cuando cambie el modo de entrega, no cuando cambie una capacidad concreta.
 
@@ -87,7 +95,7 @@ El backend adopta la misma decisión en el [ADR 0040](https://github.com/DanielG
 - Guía canónica: `docs/guides/vertical-slice.md`.
 - ADR equivalente del backend: `NalunPos-Api/docs/architecture/adr/0040-entrega-por-vertical-slices.md`.
 - Punto de partida verificado: Auth/Roles/Tenants cerrado en API `d332c9e` y Front `4c40b83`, con árbol limpio y CI en verde.
-- El primer slice posterior a este ADR debe declarar en su PR: capacidad, límites, reutilización encontrada, pruebas y deuda absorbible.
+- El primer slice posterior a este ADR debe declarar en su PR: capacidad, archivos exactos, reutilización encontrada, pruebas y deuda absorbible.
 
 ---
 

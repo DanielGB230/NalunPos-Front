@@ -24,43 +24,53 @@ Si una capacidad no cabe en un slice razonable, **se reduce el alcance**, no se 
 
 ## 2. (a) Criterios de aprobación de un slice
 
-Un slice se aprueba solo si cumple **todos** estos criterios:
+Un slice se aprueba solo si cumple **exactamente** estos cuatro criterios:
 
-| #   | Criterio                   | Evidencia exigible                                                                                                                                         |
-| :-- | :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Valor observable           | Un actor real puede ejecutar la capacidad de principio a fin en el entorno local o de CI.                                                                  |
-| 2   | Alcance cerrado            | El slice tiene un límite explícito; lo que queda fuera está identificado y no bloquea el uso de la capacidad.                                              |
-| 3   | Contrato primero           | Si cambia la API, el snapshot OpenAPI v1 y los tipos generados se actualizan en el mismo slice (`api:types:check` en verde).                               |
-| 4   | Dominio con invariantes    | Las reglas de negocio viven en dominio/aplicación, no en controladores ni componentes; los casos inválidos tienen prueba.                                  |
-| 5   | Multi-tenant fail-closed   | Toda consulta y escritura de negocio pasa por el aislamiento de tenant vigente (RLS, filtros y contexto); no hay `TenantId` desde el cliente.              |
-| 6   | Límites de módulo intactos | No hay imports cruzados entre features ni dependencias prohibidas por `eslint.config.js` o por los tests de arquitectura.                                  |
-| 7   | Reutilización verificada   | Se buscó una capacidad equivalente antes de crear una nueva y se documenta por qué se reutiliza o por qué se extiende.                                     |
-| 8   | Pruebas proporcionales     | Unitarias de dominio/aplicación, integración cuando hay persistencia o RLS, y E2E o smoke cuando hay flujo de usuario.                                     |
-| 9   | CI en verde                | Lint, formato, tipos, pruebas, build, CSP, auditoría y verificación documental pasan sin anotaciones nuevas.                                               |
-| 10  | Documentación sincronizada | Se actualizan guía, ADR, contrato o `docs/STATUS.md` solo cuando el cambio lo exige; no se copian cifras sin medirlas.                                     |
-| 11  | Desplegable o reversible   | El slice no deja migraciones a medias ni endpoints sin consumidor que rompan el arranque; si es riesgoso, se despliega detrás de una bandera ya existente. |
-| 12  | Sin deuda oculta           | La deuda absorbible se registra con fecha, motivo y condición de salida; los invariantes del apartado 3 nunca se registran como deuda.                     |
+1. **Commit nuevo + push con SHA y CI en verde en ambos repos (API y Front).** No se usa `--amend` ni `--force`; el SHA del commit y el resultado del CI quedan registrados en el PR.
+2. **Mínimo 2 pruebas de integración reales contra SQL Server pasando:** una funcional de punta a punta y una obligatoria de aislamiento cross-tenant. Prohibidas las baterías de unitarias con mocks; solo se añaden pruebas donde hay riesgo.
+3. **Flujo funcional completo en NalunPos-Web.** El actor ejecuta la capacidad de principio a fin contra la API real, no solo contra mocks.
+4. **Atomicidad estricta en operaciones críticas:** un único `SaveChangesAsync` que incluya `StockLevel` + `InventoryMovement` + `OutboxMessages`.
 
-**Regla de oro:** un slice no se aprueba por «compilar y pasar tests», sino por **demostrar la capacidad** y **no degradar ninguna guarda**.
+Las mejoras menores de UI/UX o ergonomía se anotan como deuda técnica y las absorbe el siguiente slice, **sin micro-fases**.
 
 ---
 
-## 3. (b) Invariantes que nunca pasan como deuda
+## 3. (b) Invariantes que NUNCA pasan como deuda
 
-Estos puntos **no se negocian** y no pueden diferirse a un slice posterior:
+Estos invariantes **no se negocian** y no pueden diferirse a un slice posterior. Si un requisito obliga a romper uno, **no es un slice**: es un cambio arquitectónico que exige ADR, revisión y un plan propio.
 
-1. **Arquitectura y límites:** monolito modular, dependencias permitidas, un handler por archivo, una responsabilidad por archivo y ausencia de imports cruzados entre features.
-2. **Multi-tenancy:** resolución del tenant desde el token, RLS y filtros globales activos, `TenantId` nunca aceptado desde el cliente.
-3. **Autenticación y autorización:** contrato canónico de roles, fail-closed, guards y políticas de autorización vigentes. No se toca Auth/Roles/Sesión sin un slice y un ADR propios.
-4. **Contrato público:** snapshot OpenAPI v1 determinista, tipos generados sin deriva, versionado de eventos de integración y compatibilidad de errores.
-5. **Persistencia e integridad:** migraciones versionadas, concurrencia optimista donde aplique, ledger/stock sin escrituras fuera de su handler y outbox transaccional cuando cruza módulos.
-6. **Tiempo y dinero:** instantes UTC con sufijo `Z`, `TimeProvider` en lugar de relojes estáticos, importes y cantidades con precisión explícita.
-7. **Seguridad:** sin secretos en el repositorio, sin tokens en storage web, CSP estricta, sin `innerHTML` ni `bypassSecurityTrust*`.
-8. **Tipado y calidad:** cero `any` y cero `eslint-disable` en producción, cero `console.*`, warnings de compilación tratados como errores.
-9. **Guardas de CI:** lint, formato, pruebas, build, presupuestos, CSP, auditoría de dependencias y `verify:docs`. Una guarda roja no se silencia ni se excluye para «desbloquear» el slice.
-10. **Reutilización:** no se duplica una capacidad existente; si se extiende, se hace en su ubicación canónica y con pruebas de regresión.
+### 3.1 Multi-tenant (pool model)
 
-> Si un requisito obliga a romper cualquiera de estos invariantes, **no es un slice**: es un cambio arquitectónico que exige ADR, revisión y un plan propio.
+- Toda entidad de negocio implementa `ITenantOwnedEntity` con `TenantGuard (Guid tenantId)`.
+- `Global Query Filters` activos y RLS de SQL Server con `SESSION_CONTEXT`.
+- Todo comando lleva `[RequiresTenant]` + `[HasPermission]`.
+- Las claves de caché usan el prefijo `cache:{tenantId}:...`.
+- El `TenantId` se resuelve del token autenticado; **nunca** se acepta desde el cliente.
+- La prueba obligatoria de aislamiento cross-tenant crea datos en un tenant y verifica que otro tenant no los lee ni los modifica (lista vacía o 404/403, según contrato), con RLS activo.
+
+### 3.2 Stock y concurrencia multi-caja
+
+- Toda mutación de stock actualiza `StockLevel` (`RowVersion`, `409 Conflict` ante colisión) e inserta el asiento inmutable en `InventoryMovement` (ledger append-only) más los eventos de integración en `OutboxMessages`.
+- `StockLevel` + `InventoryMovement` + `OutboxMessages` se escriben en un **único `SaveChangesAsync`**.
+- La operación es atómica: no se acepta un estado intermedio con stock actualizado y ledger o outbox incompletos.
+
+### 3.3 Monolito modular
+
+- Carpetas por módulo, sin referencias cruzadas entre módulos; la comunicación entre módulos se hace vía `IntegrationEvents`.
+- `TimeProvider` para el tiempo, propiedades con sufijo `*Utc` y `Guid.CreateVersion7()` para identificadores ordenados por tiempo.
+- Un handler por archivo y límites de dependencia verificados por los tests de arquitectura.
+
+### 3.4 OpenAPI v1
+
+- Todo cambio de endpoints o DTOs actualiza `docs/api/openapi.v1.json` y regenera `libs/shared/data-access/src/generated/openapi.types.ts` con `npm run api:types` en el Front **antes** de tocar componentes.
+- No se escribe ningún DTO a mano ni se consume un contrato sin regenerar tipos.
+
+### 3.5 Frontend (NalunPos-Web)
+
+- HTTP solo en `@nalunpos/shared/data-access`.
+- Componentes `standalone: true` + `OnPush`, con Signals y Signal Forms (cero `ReactiveFormsModule`).
+- Tailwind v4 + SCSS (cero archivos `.css`), 0 `any` y 0 `eslint-disable` en producción.
+- Los E2E inspeccionan storage únicamente para afirmar ausencia de tokens; nunca para persistir sesión.
 
 ---
 
@@ -73,7 +83,7 @@ Es deuda que **puede absorberse dentro de un slice** siempre que se registre y n
 - optimizaciones de rendimiento dentro del presupuesto vigente;
 - normalización de encabezados o estilo en documentos históricos;
 - refactors internos sin cambio de contrato ni de comportamiento;
-- pruebas E2E de casos extremos que ya están cubiertas por unitarias/integración.
+- pruebas E2E de casos extremos que ya están cubiertas por pruebas de integración reales.
 
 La deuda absorbible debe anotarse en el PR o en `docs/STATUS.md` con **fecha, motivo y condición de salida**. No se acepta «lo vemos luego» sin registro. La deuda que toca un invariante del apartado 3 **no es absorbible**.
 
@@ -83,11 +93,25 @@ La deuda absorbible debe anotarse en el PR o en `docs/STATUS.md` con **fecha, mo
 
 Usar esta plantilla como checklist del PR. Los pasos se ejecutan en orden, pero el slice se corta por capacidad, no por paso.
 
-### Paso 0 — Búsqueda y encuadre
+### Paso 0 — Búsqueda y plan previo (5 líneas, archivos exactos)
 
-- Buscar capacidades equivalentes en API (`src/Pos.Application`, `src/Pos.Domain`, controladores) y en Front (`libs/shared`, `apps/*/src/app/features`).
-- Escribir en el PR: capacidad, actor, resultado observable, límites y dependencias.
-- Identificar si el cambio exige ADR (estructura, dependencia, seguridad o contrato nuevo).
+Antes de escribir código, el PR incluye un plan de **exactamente 5 líneas** con archivos exactos:
+
+1. **Capacidad:** `<nombre de la capacidad y valor de negocio>`.
+2. **Actor y resultado observable:** `<actor> ejecuta <flujo> y obtiene <resultado verificable en NalunPos-Web>`.
+3. **Archivos API exactos:** `<rutas .cs de dominio, comando/query, handler y validador>`.
+4. **Archivos de persistencia y contrato exactos:** `docs/api/openapi.v1.json`, `<configuración EF, migración y repositorio .cs>`.
+5. **Archivos Front exactos:** `<servicio en libs/shared/data-access o feature, componente, plantilla y spec .ts/.html>`.
+
+Ejemplo real para el slice de stock inicial:
+
+1. **Capacidad:** registrar stock inicial de un producto en un almacén.
+2. **Actor y resultado observable:** el operador registra la cantidad inicial y `NalunPos-Web` muestra el stock disponible en el almacén.
+3. **Archivos API exactos:** `src/Pos.Application/Inventory/Commands/RecordInventoryMovementCommand.cs`, `src/Pos.Application/Inventory/Commands/RecordInventoryMovementCommandValidator.cs`, `src/Pos.Domain/Entities/StockLevel.cs`, `src/Pos.Domain/Entities/InventoryMovement.cs`.
+4. **Archivos de persistencia y contrato exactos:** `docs/api/openapi.v1.json`, `src/Pos.Infrastructure/Persistence/Outbox/OutboxMessage.cs`, `src/Pos.Infrastructure/Persistence/Configurations/StockLevelConfiguration.cs`, `src/Pos.Infrastructure/Persistence/Configurations/InventoryMovementConfiguration.cs` y la migración nueva `src/Pos.Infrastructure/Migrations/<timestamp>_InitialStock.cs`.
+5. **Archivos Front exactos:** `apps/NalunPos-Web/src/app/features/inventario/data-access/stock-level-api.service.ts`, `apps/NalunPos-Web/src/app/features/inventario/components/stock-adjustment-form/stock-adjustment-form.component.ts`, `apps/NalunPos-Web/src/app/features/inventario/components/stock-adjustment-form/stock-adjustment-form.component.html` y `libs/shared/data-access/src/generated/openapi.types.ts`.
+
+Buscar capacidades equivalentes en API (`src/Pos.Application`, `src/Pos.Domain`, controladores) y en Front (`libs/shared`, `apps/*/src/app/features`) antes de fijar esos archivos. Identificar si el cambio exige ADR (estructura, dependencia, seguridad o contrato nuevo).
 
 ### Paso 1 — Contrato y modelo
 
@@ -98,13 +122,14 @@ Usar esta plantilla como checklist del PR. Los pasos se ejecutan en orden, pero 
 ### Paso 2 — Dominio
 
 - Implementar entidades, value objects y reglas en `Pos.Domain` (API) o modelos/servicios puros (Front), sin dependencias de infraestructura.
-- Añadir pruebas de las reglas válidas e inválidas.
+- **Stock inicial es un caso de uso de Inventario**, no un campo editable de Products: se registra con `StockLevel` + `InventoryMovement` para que Ventas/Caja descuente stock real sin esperar al Slice 3.
+- Añadir pruebas solo donde haya riesgo real (invariantes de dominio, concurrencia o límites); no baterías de unitarias con mocks.
 
 ### Paso 3 — Aplicación y persistencia
 
-- Un handler/query por archivo, con validación de entrada y autorización.
+- Un handler/query por archivo, con validación de entrada y autorización `[RequiresTenant]` + `[HasPermission]`.
 - Persistencia a través del repositorio y del contexto tenant-aware; migración versionada si cambia el esquema.
-- Pruebas de handler y, si hay SQL/RLS/concurrencia, prueba de integración.
+- En operaciones críticas, un único `SaveChangesAsync` que incluya `StockLevel` + `InventoryMovement` + `OutboxMessages`.
 
 ### Paso 4 — API
 
@@ -118,28 +143,26 @@ Usar esta plantilla como checklist del PR. Los pasos se ejecutan en orden, pero 
 - Componente contenedor con los cuatro estados (`loading`, `empty`, `error`, `success`) y componente de presentación sin HTTP.
 - Signal Forms, Signals, `OnPush`, control flow nativo y estilos según los ADRs vigentes.
 
-### Paso 6 — Pruebas y smoke
+### Paso 6 — Pruebas reales y smoke
 
-- Unitarias de servicios y componentes (incluidos los cuatro estados).
-- Integración/E2E del flujo principal; smoke real solo si el cambio toca sesión, CSP o integración con la API viva.
-- Verificar que no se degrada la cobertura existente.
+- **Mínimo 2 pruebas de integración reales contra SQL Server:** una funcional de punta a punta y una obligatoria de aislamiento cross-tenant.
+- Prohibidas las baterías de unitarias con mocks; solo se añaden pruebas donde hay riesgo (invariantes, concurrencia, RLS, contrato).
+- Flujo funcional completo en `NalunPos-Web` contra la API real; smoke de sesión/CSP solo si el cambio los toca.
+- Verificar que el nuevo slice no degrada las guardas existentes.
 
 ### Paso 7 — Cierre
 
 - Ejecutar las guardas completas (`lint`, `format`, `api:types:check`, pruebas, build, `verify:csp`, `verify:docs`, auditoría).
 - Actualizar documentación y `docs/STATUS.md` con cifras **medidas**.
-- Registrar deuda absorbible y confirmar que ningún invariante quedó pendiente.
+- Registrar deuda absorbible (UI/UX o ergonomía) para el siguiente slice y confirmar que ningún invariante quedó pendiente.
 
 ### Checklist de aprobación
 
-- [ ] Capacidad demostrable de punta a punta.
-- [ ] Contrato y tipos sincronizados.
-- [ ] Dominio con invariantes probados.
-- [ ] Tenant/RLS/autorización verificados.
-- [ ] Sin duplicación de capacidades.
-- [ ] Pruebas unitarias, integración y E2E según aplique.
-- [ ] Guardas de CI en verde.
-- [ ] Deuda absorbible registrada; invariantes intactos.
+- [ ] Commit nuevo, push con SHA y CI en verde en API y Front.
+- [ ] Mínimo 2 pruebas de integración reales contra SQL Server: funcional y aislamiento cross-tenant.
+- [ ] Flujo funcional completo en `NalunPos-Web`.
+- [ ] Un único `SaveChangesAsync` con `StockLevel` + `InventoryMovement` + `OutboxMessages` en operaciones críticas.
+- [ ] Invariantes de la sección 3 intactos; deuda de UI/UX anotada para el siguiente slice.
 
 ---
 
@@ -151,9 +174,9 @@ El orden es de **dependencia**, no un calendario. Un módulo empieza cuando su c
 2. **Auth, roles y usuarios** — cerrado; cualquier cambio vuelve a ser un slice con ADR propio.
 3. **Estructura operativa:** sucursales, almacenes, cajas y dispositivos POS.
 4. **Catálogo:** categorías, productos, proveedores y clientes.
-5. **Inventario:** ledger/stock, ajustes y transferencias (respetando `inventory-001` a `inventory-003`).
+5. **Inventario:** ledger/stock, **stock inicial**, ajustes y transferencias (respetando `inventory-001` a `inventory-003`). El stock inicial se entrega aquí, como caso de uso de Inventario, antes de Ventas/Caja.
 6. **Compras:** órdenes de compra y recepción.
-7. **Ventas/POS:** venta, carrito y cierre operativo.
+7. **Ventas/POS:** venta, carrito y cierre operativo. Descuenta stock real desde el primer flujo de venta porque el stock inicial ya existe como `StockLevel` + `InventoryMovement`, sin esperar al Slice 3.
 8. **Cobros y facturación:** pagos, facturas y numeración.
 9. **Notificaciones y gobierno de IA:** solo cuando exista un consumidor real y contrato cerrado.
 10. **Reportes y previsión:** sobre datos ya estables, nunca antes de cerrar su fuente.
@@ -163,6 +186,7 @@ Reglas:
 - No se abre un módulo si su dependencia aguas arriba sigue en deuda de contrato.
 - No se ejecutan dos slices que escriban la misma entidad sin coordinar concurrencia y migraciones.
 - Un módulo transversal (notificaciones, IA) no bloquea un slice de negocio; se integra cuando aporta valor observable.
+- **El stock inicial no se escribe desde Products:** es un movimiento de Inventario que produce `StockLevel` y `InventoryMovement`, para que Ventas/Caja descuente stock real sin esperar al Slice 3.
 
 ---
 
@@ -185,9 +209,42 @@ Si la reutilización exige cambiar un invariante o el contrato de forma incompat
 | Repositorio | Guardas obligatorias                                                                                                                                                                 |
 | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend    | `npm run lint`, `npm run format`, `npm run api:types:check`, pruebas con cobertura, build de producción, `npm run verify:csp`, `npm run verify:docs`, `npm audit --audit-level=high` |
-| Backend     | `dotnet build`, pruebas unitarias/arquitectura/integración, verificación del snapshot OpenAPI, workflow de CI con SQL Server                                                         |
+| Backend     | `dotnet build`, pruebas de integración reales contra SQL Server (mínimo 2), pruebas de arquitectura y verificación del snapshot OpenAPI                                              |
 
 El slice termina cuando la capacidad está demostrada y las guardas están verdes. **No se empuja con CI rojo** y no se usa `--amend` ni `--force` sobre ramas sincronizadas.
+
+### 8.1 SQL Server gratuito en local y en CI
+
+La prueba funcional y la de aislamiento cross-tenant corren contra SQL Server real, no contra un proveedor en memoria. SQL Server Developer y Express son gratuitos para desarrollo y pruebas; el contenedor de referencia usa Developer.
+
+**Local (contenedor, Developer):**
+
+```bash
+docker run --name nalunpos-sql \
+  -e "ACCEPT_EULA=Y" \
+  -e "MSSQL_SA_PASSWORD=Your_password123!" \
+  -e "MSSQL_PID=Developer" \
+  -p 1433:1433 \
+  -d mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Cadena de conexión local: `Server=localhost,1433;Database=PosIntegrationTests;User Id=sa;Password=Your_password123!;TrustServerCertificate=True;`
+
+**CI (GitHub Actions, servicio contenedor):**
+
+```yaml
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    env:
+      ACCEPT_EULA: 'Y'
+      MSSQL_SA_PASSWORD: 'Your_password123!'
+      MSSQL_PID: 'Developer'
+    ports:
+      - 1433:1433
+```
+
+La contraseña anterior es solo de desarrollo/CI; en entornos reales se usa User Secrets o el gestor de secretos del despliegue. La prueba de aislamiento cross-tenant debe ejecutarse con el mismo SQL Server real y RLS activo, no con mocks.
 
 ---
 
