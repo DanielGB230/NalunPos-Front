@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { NotificationService } from '@nalunpos/shared/ui';
 import {
+  type AppError,
   SupplierApiService,
   type CreateSupplierRequest,
   type Supplier,
@@ -100,12 +101,9 @@ export class SupplierFormComponent {
           this.notification.success('Proveedor actualizado correctamente.', 'Éxito');
           this.dialogRef.close(true);
         },
-        error: (err) => {
+        error: (error: AppError) => {
           this.isSaving.set(false);
-          this.notification.error(
-            err?.error?.detail || 'No se pudo actualizar el proveedor.',
-            'Error',
-          );
+          this.notification.error(error.message, 'Error');
         },
       });
     } else {
@@ -116,12 +114,9 @@ export class SupplierFormComponent {
           this.notification.success('Proveedor registrado correctamente.', 'Éxito');
           this.dialogRef.close(true);
         },
-        error: (err) => {
+        error: (error: AppError) => {
           this.isSaving.set(false);
-          this.notification.error(
-            err?.error?.detail || 'No se pudo registrar el proveedor.',
-            'Error',
-          );
+          this.notification.error(error.message, 'Error');
         },
       });
     }

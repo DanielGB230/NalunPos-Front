@@ -4,6 +4,7 @@ import { MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { AppNumberPipe } from '@nalunpos/shared/util';
 import { NotificationService } from '@nalunpos/shared/ui';
 import {
+  type AppError,
   type Supplier,
   SupplierApiService,
   type Warehouse,
@@ -184,12 +185,9 @@ export class PurchaseOrderCreateComponent implements OnInit {
         this.notification.success('Orden de Compra creada en borrador.', 'Éxito');
         this.dialogRef.close(true);
       },
-      error: (err) => {
+      error: (error: AppError) => {
         this.isSaving.set(false);
-        this.notification.error(
-          err?.error?.detail || 'No se pudo crear la orden de compra.',
-          'Error',
-        );
+        this.notification.error(error.message, 'Error');
       },
     });
   }

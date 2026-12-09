@@ -6,6 +6,7 @@ import type { PageEvent } from '@angular/material/paginator';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
 import type { PageHeroConfig, MetricCardConfig, QuickFilterTab } from '@nalunpos/shared/ui';
+import type { AppError } from '@nalunpos/shared/data-access';
 import {
   PageHeroCardComponent,
   MetricsBentoGridComponent,
@@ -206,8 +207,8 @@ export class PurchaseOrderListComponent implements OnInit {
           this.notification.success(`Orden ${order.orderNumber} enviada al proveedor.`, 'Éxito');
           this.loadOrders();
         },
-        error: (err) => {
-          this.notification.error(err?.error?.detail || 'No se pudo enviar la orden.', 'Error');
+        error: (error: AppError) => {
+          this.notification.error(error.message, 'Error');
         },
       });
     }

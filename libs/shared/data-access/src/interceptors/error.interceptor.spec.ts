@@ -338,6 +338,62 @@ describe('errorInterceptor', () => {
     expect(capturedError?.message).not.toContain(backendDetail);
   });
 
+  it('no debe exponer detail ni title del backend en un 500 y debe usar mensaje fijo', () => {
+    const req = new HttpRequest('GET', '/api/v1/server-error');
+    const backendDetail =
+      'System.Data.SqlClient.SqlException: Invalid object name dbo.Tenants at Pos.Infrastructure.';
+    const mockHttpError = new HttpErrorResponse({
+      status: 500,
+      statusText: 'Internal Server Error',
+      error: {
+        title: 'An unhandled exception occurred while processing the request.',
+        status: 500,
+        detail: backendDetail,
+        code: 'Server.Unhandled',
+      },
+    });
+
+    let capturedError: AppError | undefined;
+    errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+      error: (err: AppError) => {
+        capturedError = err;
+      },
+    });
+
+    expect(capturedError?.status).toBe(500);
+    expect(capturedError?.code).toBe('Server.Unhandled');
+    expect(capturedError?.message).toBe('Error interno del servidor. Por favor intenta más tarde.');
+    expect(capturedError?.message).not.toContain('SqlException');
+    expect(capturedError?.message).not.toContain(backendDetail);
+    expect(capturedError?.message).not.toContain('unhandled exception');
+  });
+
+  it('no debe exponer detail del backend en un 503 y debe usar el fallback fijo', () => {
+    const req = new HttpRequest('GET', '/api/v1/service-unavailable');
+    const backendDetail = 'The connection pool for tenant shard 07 is exhausted.';
+    const mockHttpError = new HttpErrorResponse({
+      status: 503,
+      statusText: 'Service Unavailable',
+      error: {
+        title: 'Service Unavailable',
+        status: 503,
+        detail: backendDetail,
+      },
+    });
+
+    let capturedError: AppError | undefined;
+    errorInterceptor(req, () => throwError(() => mockHttpError)).subscribe({
+      error: (err: AppError) => {
+        capturedError = err;
+      },
+    });
+
+    expect(capturedError?.code).toBe('HTTP_503');
+    expect(capturedError?.message).toBe('Ocurrió un error inesperado al procesar la solicitud.');
+    expect(capturedError?.message).not.toContain('shard 07');
+    expect(capturedError?.message).not.toContain(backendDetail);
+  });
+
   it('debe ignorar problem.type y recurrir a HTTP_status cuando problem.code no está presente', () => {
     const req = new HttpRequest('GET', '/api/v1/public');
     const mockHttpError = new HttpErrorResponse({

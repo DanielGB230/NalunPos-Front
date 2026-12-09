@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { NotificationService } from '@nalunpos/shared/ui';
 import {
+  type AppError,
   BranchApiService,
   WarehouseApiService,
   type Branch,
@@ -128,11 +129,9 @@ export class WarehouseFormComponent implements OnInit {
         );
         this.dialogRef.close(true);
       },
-      error: (err) => {
+      error: (error: AppError) => {
         this.isSaving.set(false);
-        const detail =
-          err?.error?.detail || err?.error?.message || 'Error al conectar con el servidor.';
-        this.notification.error(detail, 'Error de creación');
+        this.notification.error(error.message, 'Error de creación');
       },
     });
   }

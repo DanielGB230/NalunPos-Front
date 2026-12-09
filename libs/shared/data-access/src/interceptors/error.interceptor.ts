@@ -43,10 +43,12 @@ function parseHttpError(error: HttpErrorResponse): AppError {
 /**
  * 403 y 409 son errores de autorización/estado: el `detail` del backend puede
  * exponer información interna del dominio y nunca se presenta al usuario.
+ * Los 5xx tampoco reenvían `detail`/`title`: un fallo del servidor no debe
+ * filtrar stack traces, SQL ni nombres de recursos internos.
  * El `code` estable de ProblemDetails se conserva para la lógica de la app.
  */
 function getSafeMessage(status: number, problem: ProblemDetails): string {
-  if (status === 403 || status === 409) {
+  if (status >= 500 || status === 403 || status === 409) {
     return getFallbackMessage(status);
   }
   return problem.detail || problem.title || getFallbackMessage(status);

@@ -1,8 +1,8 @@
 # Estado Vivo del Monorepo (STATUS)
 
-**Fecha de Actualización:** 2026-12-01  
+**Fecha de Actualización:** 2026-12-08  
 **Rama Base:** `main`  
-**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contrato de Roles, Tipos OpenAPI v1, Prevención de Deriva, Smoke Real de Sesión F1.H.5 y Corrección del Advisory `cross-spawn` F1.H.6)
+**Estado de Auditoría:** Vigente en rama `main` (Cierre de Contratos de Escritura F1.J.0.f.1, Mensajes Seguros 5xx y Sincronización de Signal Forms F1.J.0.f.2)
 
 Este documento refleja el estado real, empírico y verificable del frontend de NalunPos (`NalunPos-Front`). Toda métrica, cifra de cobertura, tamaño de bundle y resultado de seguridad proviene de ejecuciones directas realizadas en el entorno de integración continua y desarrollo.
 
@@ -12,14 +12,14 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 | Dimensión                                   | Estado Actual | Detalle Técnico                                                                                                                                                      |
 | :------------------------------------------ | :-----------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Arquitectura de Monorepo (Nx)**           |   Completo    | Angular 22, Tailwind CSS v4, Signals y Signal Forms, ESLint 9 Flat Config.                                                                                           |
+| **Arquitectura de Monorepo (Nx)**           |   Completo    | Angular 22 (zoneless), Tailwind CSS v4, Signals y Signal Forms, Nx 24.1.1, ESLint 10.16.0 Flat Config.                                                               |
 | **Políticas de Seguridad y CSP**            |   Completo    | Estrategia fail-closed, `verify:csp` en CI, SHA-256 en Beasties, segregación de entornos.                                                                            |
-| **Pruebas Unitarias (Vitest)**              |    Parcial    | 308 tests pasando en 35 suites (100% éxito); `libs/shared/*` con 95.75% líneas (`libs/shared/auth` 100.00%), `apps/*` en 13.35%.                                     |
+| **Pruebas Unitarias (Vitest)**              |    Parcial    | 355 tests pasando en 39 archivos (100% éxito); `libs/shared/*` con 95.87% líneas (`libs/shared/auth` 100.00%), `apps/*` en 33.90%.                                   |
 | **Pruebas End-to-End (Playwright)**         |   Completo    | 15 tests E2E con mocks en CI + smoke real manual (`NalunPos-Web` con TenantAdmin en 4200 y `NalunPos-Admin-Web` con SuperAdmin en 4201) contra `NalunPos-Api` local. |
-| **Budgets de Producción**                   |   Completo    | `NalunPos-Admin-Web`: 455.45 kB; `NalunPos-Web`: 460.26 kB (ambos bajo el budget de 500 kB).                                                                         |
-| **Auditoría de Vulnerabilidades**           |  Controlado   | 0 vulnerabilidades altas/críticas; 18 moderadas en devDependencies de tooling.                                                                                       |
+| **Budgets de Producción**                   |   Completo    | `NalunPos-Admin-Web`: 457.46 kB; `NalunPos-Web`: 462.24 kB (ambos bajo el budget de 500 kB).                                                                         |
+| **Auditoría de Vulnerabilidades**           |  Controlado   | 0 vulnerabilidades altas/críticas; 12 bajas en devDependencies de tooling (`minimatch`, Nx).                                                                         |
 | **Contrato de Roles (Backend ↔ Frontend)** | **RESUELTO**  | **100% Cerrado (2026-11-12):** Roles canónicos + fail-closed (`ADR 0023` backend / `ADR 0015` frontend).                                                             |
-| **Contrato OpenAPI v1 y Tipos Tipados**     | **RESUELTO**  | **100% Cerrado (2026-11-13):** Snapshot determinista `openapi.v1.json`, tipos generados sin deriva (`api:types:check`), ADR 0016.                                    |
+| **Contrato OpenAPI v1 y Tipos Tipados**     | **RESUELTO**  | **100% Cerrado (2026-11-13):** Snapshot determinista `openapi.v1.json` sincronizado con la API `d332c9e`, tipos generados sin deriva (`api:types:check`), ADR 0016.  |
 
 ---
 
@@ -27,9 +27,9 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 ### 2.1 Pruebas Unitarias y Cobertura V8 (`npx vitest run --coverage`)
 
-- **Suites de Pruebas:** 35 pasadas de 35 ejecutadas.
-- **Pruebas Unitarias:** 308 pasadas de 308 ejecutadas (100% de éxito).
-- **Cobertura Global del Monorepo:** 46.86% Líneas (651/1389), 47.03% Sentencias (730/1552), 47.28% Ramas (339/717), 43.91% Funciones (184/419).
+- **Archivos de Prueba:** 39 pasados de 39 ejecutados.
+- **Pruebas Unitarias:** 355 pasadas de 355 ejecutadas (100% de éxito).
+- **Cobertura Global del Monorepo:** 61.31% Líneas (905/1476), 60.61% Sentencias (994/1640), 65.50% Ramas (488/745), 50.80% Funciones (222/437).
 
 #### Desglose de Cobertura por Zona:
 
@@ -37,13 +37,27 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 | :------------------------------ | :---------------------: | :------------------------: |
 | `libs/shared/util`              |       **100.00%**       |          32 / 32           |
 | `libs/shared/auth`              |       **100.00%**       |         194 / 194          |
-| `libs/shared/data-access`       |       **97.78%**        |          88 / 90           |
-| `libs/shared/ui`                |       **91.16%**        |         227 / 249          |
-| **Consolidado `libs/shared/*`** |       **95.75%**        |       **541 / 565**        |
-| **Consolidado `apps/*`**        |       **13.35%**        |       **110 / 824**        |
+| `libs/shared/data-access`       |       **98.10%**        |         103 / 105          |
+| `libs/shared/ui`                |       **92.24%**        |         297 / 322          |
+| **Consolidado `libs/shared/*`** |       **95.87%**        |       **626 / 653**        |
+| **Consolidado `apps/*`**        |       **33.90%**        |       **279 / 823**        |
+
+Desglose de `apps/*`: `NalunPos-Admin-Web` 48.15% (52/108) y `NalunPos-Web` 31.75% (227/715).
+
+#### Desglose de Pruebas por Proyecto (`npx nx run-many -t test --skip-nx-cache`):
+
+| Proyecto             | Archivos | Pruebas |
+| :------------------- | :------: | :-----: |
+| `shared-util`        |    2     |   14    |
+| `shared-data-access` |    8     |   63    |
+| `shared-ui`          |    15    |   51    |
+| `shared-auth`        |    10    |   193   |
+| `NalunPos-Admin-Web` |    2     |   14    |
+| `NalunPos-Web`       |    2     |   20    |
+| **Total**            |  **39**  | **355** |
 
 > **Nota de Trazabilidad Histórica sobre la Base de Cobertura:**  
-> A partir del commit `d14aeb1` (Paso 2A), la exclusión en `vitest.config.ts` se restringió de `'**/*.model.ts'` (que excluía indiscriminadamente todos los modelos) a `'libs/shared/data-access/src/models/**/*.model.ts'` (modelos que son interfaces puras sin código ejecutable). Esto incorporó a la medición de cobertura real los archivos `user-role.model.ts` y `user-session.model.ts` de `libs/shared/auth`, los cuales albergan la lógica ejecutable de validación de contratos fail-closed con 100% de cobertura. Esta inclusión explica la variación formal respecto a la base histórica previa (43.95% global / 94.75% shared), situando la métrica real verificada en **46.86% global** y **95.75% en librerías compartidas**.
+> A partir del commit `d14aeb1` (Paso 2A), la exclusión en `vitest.config.ts` se restringió de `'**/*.model.ts'` (que excluía indiscriminadamente todos los modelos) a `'libs/shared/data-access/src/models/**/*.model.ts'` (modelos que son interfaces puras sin código ejecutable). Esto incorporó a la medición de cobertura real los archivos `user-role.model.ts` y `user-session.model.ts` de `libs/shared/auth`, los cuales albergan la lógica ejecutable de validación de contratos fail-closed con 100% de cobertura.
 
 ### 2.2 Pruebas End-to-End (`e2e/*.smoke.spec.ts`)
 
@@ -53,26 +67,25 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
   - Los E2E inspeccionan `sessionStorage`/`localStorage` únicamente para **afirmar su ausencia** de tokens; nunca los usan para persistir la sesión.
 - **Smoke real manual (fuera de CI):** sin mocks de red contra `NalunPos-Api` local:
   - `e2e/real/web-session-real.smoke.spec.ts` (1 prueba, `NalunPos-Web` en `4200`): el fixture `tenant-admin-real.fixture.ts` crea y activa un tenant con datos únicos mediante los endpoints reales de plataforma; secuencia login `TenantAdmin` → recarga con refresh (cookie rotada) → ruta protegida `/categorias` → logout 204 → recarga posterior con refresh 401. La contraseña generada nunca se imprime ni se persiste.
-  - `e2e/real/session-real.smoke.spec.ts` (2 pruebas, `NalunPos-Admin-Web` en `4201`): conserva la secuencia SuperAdmin login → recarga con refresh → ruta protegida `/tenants` → logout 204 → refresh 401, más el reintento único tras un 401 protegido.
+  - `e2e/real/session-real.smoke.spec.ts` (3 pruebas, `NalunPos-Admin-Web` en `4201`): conserva la secuencia SuperAdmin login → recarga con refresh → ruta protegida `/tenants` → logout 204 → refresh 401, el reintento único tras un 401 protegido, y el alta real de un tenant desde el formulario del diálogo con verificación en la lista y limpieza (`activar → suspender`).
   - Medición verificada en ambos: **1 `POST /api/v1/auth/refresh` por recarga** y **0 respuestas 429** (AuthPolicy 10/min por IP).
 
 ### 2.3 Tamaños de Bundles de Producción (`npx nx run-many -t build -c production --skip-nx-cache`)
 
 | Aplicación           | Tamaño Raw Inicial | Transferencia Estimada | Budget Inicial Configurado | Margen Disponible |
 | :------------------- | :----------------: | :--------------------: | :------------------------: | :---------------: |
-| `NalunPos-Admin-Web` |   **455.45 kB**    |       103.07 kB        |         500.00 kB          |     +44.55 kB     |
-| `NalunPos-Web`       |   **460.26 kB**    |       105.73 kB        |         500.00 kB          |     +39.74 kB     |
+| `NalunPos-Admin-Web` |   **457.46 kB**    |       103.33 kB        |         500.00 kB          |     +42.54 kB     |
+| `NalunPos-Web`       |   **462.24 kB**    |       106.05 kB        |         500.00 kB          |     +37.76 kB     |
 
-- Desglose `NalunPos-Admin-Web`: `main-3O5FLX3A.js` (12.08 kB raw / 4.16 kB transfer), `styles-KXE6FAA7.css` (138.15 kB raw / 15.76 kB transfer).
-- Desglose `NalunPos-Web`: `main-ELISCKQJ.js` (13.29 kB raw / 4.44 kB transfer), `styles-43E7SDZH.css` (137.32 kB raw / 15.56 kB transfer).
+- Medición del 2026-12-08 con `--skip-nx-cache`; los hashes de archivo cambian en cada build y no se citan como métrica estable.
 
 ### 2.4 Auditoría de Seguridad de Dependencias (`npm audit`)
 
 - **`npm audit --audit-level=high`:** **0 vulnerabilidades** de severidad alta o crítica (código de salida: 0).
-- **`cross-spawn` (GHSA-ghv9-86vm-4v8m) — RESUELTO:** actualizado de `7.0.6` a `7.1.2` el **2026-12-01**. El diff del lockfile es una única entrada (`version`, `resolved` e `integrity`); dependencias y `engines` son idénticos. No se modificó `package.json` ni se elevaron Nx, ESLint o Angular.
-- **`npm audit` (completo):** 18 vulnerabilidades de severidad moderada asociadas a `minimatch 7.0.0 - 11.0.0` (GHSA-g3hv-75wg-m249: potencial DoS por amplificación de globparts). Deuda consciente documentada en la sección 3.9.
-  - Árbol de dependencias afectado: exclusivamente herramientas de desarrollo (`@nx/devkit`, `@nx/angular`, `@nx/eslint`, `@nx/playwright`, `@typescript-eslint/*`, `nx`).
-  - Presencia en producción: **Cero**. Ni `minimatch` ni `@nx/*` se incluyen en los bundles de producción distribuidos en `dist/apps/*/browser/`; `npm audit --omit=dev` devuelve 0 vulnerabilidades.
+- **`npm audit` (completo, 2026-12-08):** 12 vulnerabilidades de severidad baja, todas transitivas de `minimatch 11.0.6 – 11.0.9` (`GHSA-3924-r96c-gp9w`: bypass de la ponderación de claves del caché de matchers) a través de la línea de tooling de Nx (`@nx/devkit`, `@nx/js`, `@nx/eslint`, `@nx/playwright`, `@nx/vite`, `@nx/web`, `@nx/workspace`, `nx`).
+  - Árbol afectado: exclusivamente herramientas de desarrollo.
+  - Presencia en producción: **Cero**. `npm audit --omit=dev` devuelve 0 vulnerabilidades y los bundles de `dist/apps/*/browser/` no incluyen `minimatch` ni `@nx/*`.
+  - Deuda externa documentada en la sección 3.9, sin ocultarla ni relajar el umbral (`--audit-level=high`).
 
 ---
 
@@ -80,7 +93,7 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 ### 1. Cobertura de Pruebas Unitarias en Pantallas Operativas (`apps/*`)
 
-- **Estado:** Las librerías compartidas cuentan con **95.75%** de cobertura (541/565), pero las páginas operativas de `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` presentan un **13.35%** de cobertura de líneas (110/824).
+- **Estado:** Las librerías compartidas cuentan con **95.87%** de cobertura (626/653), pero las páginas operativas de `apps/NalunPos-Web` y `apps/NalunPos-Admin-Web` presentan un **33.90%** de cobertura de líneas (279/823; `NalunPos-Admin-Web` 48.15% y `NalunPos-Web` 31.75%).
 - **Alcance Afectado:** `category-list`, `category-form`, `kardex`, `stock-adjustment-form`, `stock-list`, `purchase-order-create`, `purchase-order-receive`, `supplier-form`, `supplier-list`, `warehouse-form`.
 - **Plan de Acción:** Extender specs unitarios con los 4 estados de componente (`loading`, `empty`, `error`, `success`) en las siguientes fases.
 
@@ -96,7 +109,7 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 ### 4. Conteo de Usos de `any` en Tests de UI
 
-- **Estado:** Existen **47 usos de `any`** en el repositorio (**46 ocurrencias de `as any`** y **1 ocurrencia de `: any`** en `libs/shared/ui/src/layout/header.component.spec.ts:17`), concentrados exclusivamente en los specs de `libs/shared/ui/src/**/*.spec.ts`. Cero usos en código de producción (`apps/` o `libs/*/src/lib/`).
+- **Estado:** Existen **38 usos de `any`** en el repositorio (**37 ocurrencias de `as any`** y **1 ocurrencia de `: any`** en `libs/shared/ui/src/layout/header.component.spec.ts:17`), concentrados exclusivamente en los specs de `libs/shared/ui/src/**/*.spec.ts`. Cero usos en código de producción (`apps/` o `libs/*/src/lib/`), verificado por grep.
 
 ### 5. Endpoints de Modificación en `WarehouseApiService`
 
@@ -104,7 +117,7 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 ### 6. Normalización de Encabezados en ADRs Históricos
 
-- **Estado:** De los 17 ADRs (`0001` a `0017`), **7 ADRs** (`0003`, `0004`, `0009`, `0012`, `0015`, `0016` y `0017`) cuentan con la estructura completa de encabezados estándar (`## Contexto`, `## Decisión`, `## Consecuencias`). Los 10 ADRs históricos restantes (`0001`, `0002`, `0005`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014`) están catalogados para normalización de encabezados en una tarea futura de limpieza documental.
+- **Estado:** De los 18 ADRs (`0001` a `0018`), **8 ADRs** (`0003`, `0004`, `0009`, `0012`, `0015`, `0016`, `0017` y `0018`) cuentan con la estructura completa de encabezados estándar (`## Contexto`, `## Decisión`, `## Consecuencias`). Los 10 ADRs históricos restantes (`0001`, `0002`, `0005`, `0006`, `0007`, `0008`, `0010`, `0011`, `0013` y `0014`) están catalogados para normalización de encabezados en una tarea futura de limpieza documental.
 
 ### 7. Contrato de Roles y Sesión Fail-Closed — **RESUELTO (100% Cerrado — 2026-11-12)**
 
@@ -124,15 +137,15 @@ Este documento refleja el estado real, empírico y verificable del frontend de N
 
 - **Estado:** **RESUELTO (100% Cerrado)** el **2026-11-13**. Se adoptó `openapi-typescript` (~7.13.0, MIT) como devDependency para generar tipos estáticos TypeScript nativos desde el snapshot `openapi.v1.json` del backend (ADR 0024).
 - **Evidencia en Frontend (`NalunPos-Front`, [ADR 0016](./architecture/adr/0016-openapi-generated-contract-types.md)):**
-  - `libs/shared/data-access/openapi/openapi.v1.json`: Snapshot sincronizado desde `NalunPos-Api` `739ca75` el **2026-11-26**; SHA256 `a2827866b75f97d1bc78dc9e587f6a0aa1e23e0e9b6b04fae4f85766e708a342`.
+  - `libs/shared/data-access/openapi/openapi.v1.json`: Snapshot sincronizado desde `NalunPos-Api` `d332c9e` el **2026-12-08**; SHA256 `C04CAAA768A1580774830B3DC73C9C3DC246337CB6A5FB7445852F9290551403`.
   - `tools/generate-api-types.mjs`: Script generador con verificación fail-closed (0 `any`, 0 `eslint-disable`, formato Prettier con `endOfLine: 'lf'`).
   - `libs/shared/data-access/src/generated/openapi.types.ts`: Tipos exportados vía `@nalunpos/shared/data-access` (excluido de cobertura V8 al ser 100% definiciones de tipos sin sentencias runtime).
   - `libs/shared/auth/src/interfaces/auth-openapi-contract.test-d.ts`: Suite de pruebas estáticas con `expectTypeOf` de Vitest Typecheck (`npm run test:types`) garantizando compatibilidad de `LoginRequest`, `AuthResponse`, `WarehouseDto` y `CreateWarehouseRequest`.
   - Scripts `api:types` y `api:types:check` en `package.json` integrados en el pipeline de CI (`.github/workflows/ci.yml`).
 
-### 9. Avisos Moderados de `minimatch` en Tooling — **DEUDA CONSCIENTE (2026-12-01)**
+### 9. Avisos Bajos de `minimatch` en Tooling — **DEUDA EXTERNA (2026-12-08)**
 
-- **Estado:** 18 avisos moderados (`GHSA-g3hv-75wg-m249`) que `npm audit` mantiene visibles; `npm audit --audit-level=high` y `npm audit --omit=dev` pasan con código de salida 0.
-- **Causa raíz:** `minimatch 7.0.0 - 11.0.0` es transitiva de la línea actual de Nx (`@nx/devkit`, `@nx/angular`, `@nx/eslint`, `@nx/playwright`, `nx`) y de `@typescript-eslint/*`. Las versiones que incorporan `minimatch` corregido requieren un salto mayor de Nx/ESLint, fuera del alcance de F1.H.6.
+- **Estado:** 12 avisos de severidad baja (`GHSA-3924-r96c-gp9w`, rango `>=11.0.6 <=11.0.9`) que `npm audit` mantiene visibles; `npm audit --audit-level=high` y `npm audit --omit=dev` pasan con código de salida 0.
+- **Causa raíz:** `minimatch` es transitiva de la línea actual de Nx 24.1.1 (`@nx/devkit`, `@nx/js`, `@nx/eslint`, `@nx/playwright`, `@nx/vite`, `@nx/web`, `@nx/workspace`, `nx`). La corrección exige una versión de `minimatch` fuera del rango que fija el tooling actual.
 - **Impacto:** exclusivamente tooling de desarrollo; no se distribuye en los bundles de producción ni en runtime.
-- **Acción de seguimiento:** planificar la actualización coordinada de Nx/ESLint (sin `--force` y con la suite completa como red de seguridad) en una fase propia. Mientras tanto, la deuda permanece documentada y visible en CI, sin ocultarla ni relajar el umbral de auditoría.
+- **Acción de seguimiento:** planificar la actualización coordinada de Nx (sin `--force` y con la suite completa como red de seguridad) en una fase propia. Mientras tanto, la deuda permanece documentada y visible en CI, sin ocultarla ni relajar el umbral de auditoría.

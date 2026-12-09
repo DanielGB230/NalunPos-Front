@@ -251,10 +251,8 @@ export class CategoryListComponent implements OnInit {
               );
               this.loadCategories();
             },
-            error: (err) => {
-              const detail =
-                err?.error?.detail || err?.error?.message || 'Error al conectar con el servidor.';
-              this.notification.error(detail, 'Error');
+            error: (error: AppError) => {
+              this.notification.error(error.message, 'Error');
             },
           });
         }

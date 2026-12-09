@@ -2,6 +2,7 @@ import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { NotificationService } from '@nalunpos/shared/ui';
+import type { AppError } from '@nalunpos/shared/data-access';
 import type {
   PurchaseOrder,
   ReceivePurchaseOrderItemRequest,
@@ -120,12 +121,9 @@ export class PurchaseOrderReceiveComponent implements OnInit {
         );
         this.dialogRef.close(true);
       },
-      error: (err) => {
+      error: (error: AppError) => {
         this.isSaving.set(false);
-        this.notification.error(
-          err?.error?.detail || 'No se pudo registrar la recepción.',
-          'Error',
-        );
+        this.notification.error(error.message, 'Error');
       },
     });
   }

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import type { AppError } from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
 import type {
   CategoryDto,
@@ -79,11 +80,9 @@ export class CategoryFormComponent {
           );
           this.dialogRef.close(true);
         },
-        error: (err) => {
+        error: (error: AppError) => {
           this.isSaving.set(false);
-          const detail =
-            err?.error?.detail || err?.error?.message || 'Error al conectar con el servidor.';
-          this.notification.error(detail, 'Error');
+          this.notification.error(error.message, 'Error');
         },
       });
     } else {
@@ -97,11 +96,9 @@ export class CategoryFormComponent {
           );
           this.dialogRef.close(true);
         },
-        error: (err) => {
+        error: (error: AppError) => {
           this.isSaving.set(false);
-          const detail =
-            err?.error?.detail || err?.error?.message || 'Error al conectar con el servidor.';
-          this.notification.error(detail, 'Error');
+          this.notification.error(error.message, 'Error');
         },
       });
     }

@@ -442,6 +442,14 @@ async function loginReal(page: Page): Promise<void> {
  * El planificador agenda ese tick con `requestAnimationFrame`, de modo que dos
  * frames más un macrotask garantizan que ya se ejecutó.
  */
+/**
+ * Espera a que Signal Forms complete su primer renderizado dentro del overlay.
+ * `MatDialog` expone el `<input>` antes de que `[formField]` aplique su efecto
+ * modelo → DOM; escribir en esa ventana dispara NG0950 y el tick posterior
+ * sobrescribe el valor. Es una limitación de framework, no un defecto de
+ * producto: ver ADR 0018. Dos rAF más una macrotarea garantizan que los efectos
+ * de renderizado ya corrieron, sin `sleep` dependientes del reloj.
+ */
 async function waitForDialogFormBinding(page: Page): Promise<void> {
   await page.evaluate(
     () =>
