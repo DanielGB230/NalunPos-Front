@@ -2,7 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { APP_CONFIG, type PagedResult } from '@nalunpos/shared/data-access';
-import type { CreateTenantRequest, TenantDto } from '../models/tenant.model';
+import type {
+  ChangeTenantStatusRequest,
+  CreateTenantRequest,
+  TenantDto,
+  UpdateTenantRequest,
+} from '../models/tenant.model';
 
 @Injectable({
   providedIn: 'root',
@@ -33,5 +38,18 @@ export class TenantApiService {
 
   createTenant(request: CreateTenantRequest): Observable<string> {
     return this.http.post(this.endpoint, request, { responseType: 'text' });
+  }
+
+  getTenantById(id: string): Observable<TenantDto> {
+    return this.http.get<TenantDto>(`${this.endpoint}/${id}`);
+  }
+
+  updateTenant(id: string, request: UpdateTenantRequest): Observable<TenantDto> {
+    return this.http.patch<TenantDto>(`${this.endpoint}/${id}`, request);
+  }
+
+  changeTenantStatus(id: string, isActive: boolean): Observable<boolean> {
+    const body: ChangeTenantStatusRequest = { isActive };
+    return this.http.patch<boolean>(`${this.endpoint}/${id}/status`, body);
   }
 }

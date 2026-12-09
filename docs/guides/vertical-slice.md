@@ -72,6 +72,12 @@ Estos invariantes **no se negocian** y no pueden diferirse a un slice posterior.
 - Tailwind v4 + SCSS (cero archivos `.css`), 0 `any` y 0 `eslint-disable` en producción.
 - Los E2E inspeccionan storage únicamente para afirmar ausencia de tokens; nunca para persistir sesión.
 
+### 3.6 Contrato REST
+
+- Las actualizaciones de recursos existentes se exponen con `PATCH` (parcial) y queda prohibido `PUT`.
+- No existen endpoints `DELETE` sobre datos de negocio o financieros: se desactivan por estado o soft delete (por ejemplo `TenantStatus` o `IsActive`).
+- Cualquier excepción a estas dos reglas exige un ADR aprobado antes de implementarse.
+
 ---
 
 ## 4. (c) Deuda absorbible

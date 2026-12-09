@@ -13,7 +13,9 @@ import type {
 } from '@nalunpos/shared/ui';
 import {
   AdvancedFilterDrawerComponent,
+  ConfirmationDialogService,
   MetricsBentoGridComponent,
+  NotificationService,
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
@@ -27,6 +29,10 @@ import {
 } from '../../models/tenant.model';
 import { TenantApiService } from '../../data-access/tenant-api.service';
 import { TenantCreateFormComponent } from '../../components/tenant-create/tenant-create-form.component';
+import {
+  TenantEditFormComponent,
+  type TenantEditDialogData,
+} from '../../components/tenant-edit/tenant-edit-form.component';
 
 @Component({
   selector: 'app-tenant-list',
@@ -48,6 +54,8 @@ import { TenantCreateFormComponent } from '../../components/tenant-create/tenant
 export class TenantListComponent implements OnInit {
   private readonly tenantApiService = inject(TenantApiService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmationDialog = inject(ConfirmationDialogService);
+  private readonly notification = inject(NotificationService);
 
   protected readonly displayedColumns: string[] = [
     'name',
@@ -264,6 +272,68 @@ export class TenantListComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe((result: boolean) => {
       if (result) this.loadTenants();
+    });
+  }
+
+  protected openEditModal(tenant: TenantDto): void {
+    // Precarga desde GET /api/v1/platform/tenants/{id} para editar el dato vigente.
+    this.tenantApiService.getTenantById(tenant.id).subscribe({
+      next: (current) => {
+        const data: TenantEditDialogData = { tenant: current };
+        const dialogRef = this.dialog.open(TenantEditFormComponent, {
+          data,
+          width: '560px',
+          maxWidth: '95vw',
+          maxHeight: '90vh',
+          panelClass: 'dark-dialog-panel',
+          disableClose: true,
+        });
+
+        dialogRef.afterClosed().subscribe((result: boolean) => {
+          if (result) this.loadTenants();
+        });
+      },
+      error: (error: AppError) => {
+        this.notification.error(
+          error.message || 'No se pudo cargar el Tenant para editar.',
+          'Error al Cargar',
+        );
+      },
+    });
+  }
+
+  protected async toggleTenantStatus(tenant: TenantDto): Promise<void> {
+    const activating = tenant.status !== 'Active';
+    const confirmed = await this.confirmationDialog.confirmAsync({
+      title: activating ? 'Activar Tenant' : 'Suspender Tenant',
+      message: activating
+        ? `¿Deseas activar a "${tenant.name}"? Sus usuarios podrán operar nuevamente.`
+        : `¿Deseas suspender a "${tenant.name}"? Sus usuarios recibirán acceso denegado mientras esté suspendido.`,
+      confirmText: activating ? 'Activar' : 'Suspender',
+      cancelText: 'Cancelar',
+      variant: activating ? 'success' : 'danger',
+      icon: activating ? 'check' : 'warning',
+    });
+
+    if (!confirmed) return;
+
+    this.tenantApiService.changeTenantStatus(tenant.id, activating).subscribe({
+      next: () => {
+        this.notification.success(
+          activating
+            ? `El tenant ${tenant.name} fue activado exitosamente.`
+            : `El tenant ${tenant.name} fue suspendido exitosamente.`,
+          activating ? 'Tenant Activado' : 'Tenant Suspendido',
+        );
+        this.loadTenants();
+      },
+      error: (error: AppError) => {
+        this.notification.error(
+          error.message ||
+            (activating ? 'No se pudo activar el Tenant.' : 'No se pudo suspender el Tenant.'),
+          'Error al Cambiar Estado',
+        );
+      },
     });
   }
 }

@@ -8,15 +8,27 @@ import { TenantListComponent } from './tenant-list.component';
 import { TenantApiService } from '../../data-access/tenant-api.service';
 import type { TenantDto } from '../../models/tenant.model';
 import type { PagedResult } from '@nalunpos/shared/data-access';
+import { ConfirmationDialogService, NotificationService } from '@nalunpos/shared/ui';
 
 describe('TenantListComponent', () => {
   let component: TenantListComponent;
   let apiMock: {
     getTenants: ReturnType<typeof vi.fn>;
     createTenant: ReturnType<typeof vi.fn>;
+    getTenantById: ReturnType<typeof vi.fn>;
+    updateTenant: ReturnType<typeof vi.fn>;
+    changeTenantStatus: ReturnType<typeof vi.fn>;
   };
   let dialogMock: {
     open: ReturnType<typeof vi.fn>;
+  };
+  let confirmationMock: {
+    confirmAsync: ReturnType<typeof vi.fn>;
+  };
+  let notificationMock: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    warning: ReturnType<typeof vi.fn>;
   };
 
   const mockTenants: TenantDto[] = [
@@ -50,6 +62,9 @@ describe('TenantListComponent', () => {
     apiMock = {
       getTenants: vi.fn().mockReturnValue(of(mockPagedResult)),
       createTenant: vi.fn(),
+      getTenantById: vi.fn().mockReturnValue(of(mockTenants[0]!)),
+      updateTenant: vi.fn(),
+      changeTenantStatus: vi.fn().mockReturnValue(of(true)),
     };
 
     dialogMock = {
@@ -58,10 +73,22 @@ describe('TenantListComponent', () => {
       }),
     };
 
+    confirmationMock = {
+      confirmAsync: vi.fn().mockResolvedValue(true),
+    };
+
+    notificationMock = {
+      success: vi.fn(),
+      error: vi.fn(),
+      warning: vi.fn(),
+    };
+
     TestBed.configureTestingModule({
       providers: [
         { provide: TenantApiService, useValue: apiMock },
         { provide: MatDialog, useValue: dialogMock },
+        { provide: ConfirmationDialogService, useValue: confirmationMock },
+        { provide: NotificationService, useValue: notificationMock },
       ],
     });
 
@@ -178,5 +205,46 @@ describe('TenantListComponent', () => {
 
     expect(dialogMock.open).toHaveBeenCalledOnce();
     expect(apiMock.getTenants).not.toHaveBeenCalled();
+  });
+
+  it('debe suspender un tenant activo tras confirmar y recargar la lista', async () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
+
+    await component['toggleTenantStatus'](mockTenants[0]!);
+
+    expect(confirmationMock.confirmAsync).toHaveBeenCalledOnce();
+    expect(apiMock.changeTenantStatus).toHaveBeenCalledWith('tenant-1', false);
+    expect(apiMock.getTenants).toHaveBeenCalledOnce();
+    expect(notificationMock.success).toHaveBeenCalledOnce();
+  });
+
+  it('debe activar un tenant no activo tras confirmar', async () => {
+    await component['toggleTenantStatus'](mockTenants[1]!);
+
+    expect(apiMock.changeTenantStatus).toHaveBeenCalledWith('tenant-2', true);
+    expect(notificationMock.success).toHaveBeenCalledOnce();
+  });
+
+  it('no debe cambiar el estado si el usuario cancela la confirmacion', async () => {
+    confirmationMock.confirmAsync.mockResolvedValue(false);
+
+    await component['toggleTenantStatus'](mockTenants[0]!);
+
+    expect(apiMock.changeTenantStatus).not.toHaveBeenCalled();
+    expect(notificationMock.success).not.toHaveBeenCalled();
+  });
+
+  it('debe precargar el tenant por ID antes de abrir el modal de edicion', () => {
+    dialogMock.open.mockReturnValue({
+      afterClosed: vi.fn().mockReturnValue(of(true)),
+    });
+    apiMock.getTenants.mockClear();
+
+    component['openEditModal'](mockTenants[0]!);
+
+    expect(apiMock.getTenantById).toHaveBeenCalledWith('tenant-1');
+    expect(dialogMock.open).toHaveBeenCalledOnce();
+    expect(apiMock.getTenants).toHaveBeenCalledOnce();
   });
 });

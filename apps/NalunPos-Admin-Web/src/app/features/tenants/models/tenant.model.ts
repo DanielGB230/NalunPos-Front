@@ -6,6 +6,10 @@ export type { TenantDto, TenantStatus };
 // No se declara a mano: cualquier cambio del backend se refleja al regenerar tipos.
 export type CreateTenantRequest = components['schemas']['CreateTenantRequest'];
 
+// Request de edición y de cambio de estado derivados del contrato OpenAPI v1 (ADR 0016).
+export type UpdateTenantRequest = components['schemas']['UpdateTenantRequest'];
+export type ChangeTenantStatusRequest = components['schemas']['ChangeStatusRequest'];
+
 // Mapa tipado de etiquetas legibles en español (separadas del valor técnico)
 export const TENANT_STATUS_LABELS: Record<TenantStatus, string> = {
   Active: 'Activo',
