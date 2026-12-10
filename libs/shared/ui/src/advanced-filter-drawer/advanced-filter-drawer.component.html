@@ -94,6 +94,8 @@
             </label>
             <select
               [id]="'filter-select-' + section.label"
+              [value]="selectValues[section.label] ?? ''"
+              (change)="onSelectChange(section.label, $event)"
               class="w-full text-xs font-mono py-2 pl-3 pr-8 rounded-xl bg-white/80 border border-[#DEDAF4] focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/40 text-[#161B2D]"
             >
               @for (opt of section.selectOptions; track opt.value) {

@@ -37,6 +37,15 @@ export class AdvancedFilterDrawerComponent {
   /** Día local (`YYYY-MM-DD`) del límite superior del rango de fechas */
   @Input() dateTo = '';
 
+  /**
+   * Valores actuales de los selects, indexados por la etiqueta de su sección.
+   * Permite que el Smart Component controle el valor seleccionado sin duplicar estado.
+   */
+  @Input() selectValues: Readonly<Record<string, string>> = {};
+
+  /** Emitido al cambiar un select: etiqueta de la sección y nuevo valor */
+  @Output() selectChange = new EventEmitter<{ section: string; value: string }>();
+
   /** Emitido al cambiar el límite inferior del rango de fechas */
   @Output() dateFromChange = new EventEmitter<string>();
 
@@ -98,5 +107,10 @@ export class AdvancedFilterDrawerComponent {
   /** Emite el día local seleccionado en el límite superior del rango de fechas. */
   protected onDateToChange(event: Event): void {
     this.dateToChange.emit((event.target as HTMLInputElement).value);
+  }
+
+  /** Emite la nueva selección de un select junto con la etiqueta de su sección. */
+  protected onSelectChange(section: string, event: Event): void {
+    this.selectChange.emit({ section, value: (event.target as HTMLSelectElement).value });
   }
 }

@@ -66,4 +66,14 @@ describe('AdvancedFilterDrawerComponent', () => {
     expect(fromSpy).toHaveBeenCalledWith('2026-05-10');
     expect(toSpy).toHaveBeenCalledWith('2026-05-20');
   });
+
+  it('debe emitir la seccion y el valor al cambiar un select', () => {
+    const component = new AdvancedFilterDrawerComponent();
+    const selectSpy = vi.fn();
+
+    component.selectChange.subscribe(selectSpy);
+    (component as any).onSelectChange('Estado', { target: { value: 'Active' } });
+
+    expect(selectSpy).toHaveBeenCalledWith({ section: 'Estado', value: 'Active' });
+  });
 });

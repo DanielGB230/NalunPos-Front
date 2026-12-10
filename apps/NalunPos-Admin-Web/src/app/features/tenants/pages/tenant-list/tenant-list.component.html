@@ -3,11 +3,7 @@
 <div class="relative flex-1 flex overflow-hidden h-full w-full">
   <main class="flex-1 overflow-y-auto overscroll-contain px-5 lg:px-7 py-6 space-y-6 custom-scrollbar">
     <!-- Hero: lib-page-hero-card (@nalunpos/shared/ui) -->
-    <lib-page-hero-card
-      [config]="heroConfig"
-      (primaryActionClick)="openCreateModal()"
-      (secondaryActionClick)="($event)"
-    />
+    <lib-page-hero-card [config]="heroConfig" (primaryActionClick)="openCreateModal()" />
 
     <!-- Métricas: lib-metrics-bento-grid (@nalunpos/shared/ui) -->
     <lib-metrics-bento-grid [metrics]="metricsCards()" />
@@ -19,7 +15,7 @@
       [searchValue]="searchTerm()"
       searchPlaceholder="Buscar por nombre o RUC/NIT..."
       [showAdvancedFilters]="showAdvancedFilters()"
-      [activeFilterCount]="3"
+      [activeFilterCount]="activeFilterCount()"
       (filterChange)="setStatusFilter($event)"
       (searchChange)="onSearchChange($event)"
       (advancedToggle)="toggleAdvancedFilters()"
@@ -56,7 +52,7 @@
     } @else {
       <div class="rounded-3xl glass-card border border-white overflow-hidden shadow-glass">
         <div class="overflow-x-auto custom-scrollbar">
-          <table mat-table [dataSource]="filteredTenants()" class="w-full min-w-[800px] text-left border-collapse">
+          <table mat-table [dataSource]="tenants()" class="w-full min-w-[800px] text-left border-collapse">
             <!-- Nombre Column -->
             <ng-container matColumnDef="name">
               <th
@@ -261,7 +257,7 @@
               type="button"
               class="text-[#605596] hover:text-[#161B2D] font-semibold cursor-pointer hover:underline font-mono"
             >
-              Sincronizar (Shards OK)
+              Sincronizar
             </button>
           </div>
           <mat-paginator
@@ -281,15 +277,17 @@
   @defer (on idle) {
     <lib-advanced-filter-drawer
       [isOpen]="showAdvancedFilters()"
-      [config]="drawerConfig"
+      [config]="drawerConfig()"
       [resultCount]="totalCount()"
       [dateFrom]="createdFromLocal()"
       [dateTo]="createdToLocal()"
+      [selectValues]="drawerSelectValues()"
       resultLabel="Tenants"
       (close)="toggleAdvancedFilters()"
       (apply)="loadTenants()"
       (dateFromChange)="onCreatedFromChange($event)"
       (dateToChange)="onCreatedToChange($event)"
+      (selectChange)="onDrawerSelectChange($event)"
       (clear)="clearFilters()"
     />
   }

@@ -3056,13 +3056,15 @@ export interface paths {
     get: {
       parameters: {
         query?: {
-          /** @description Término de búsqueda por nombre o documento fiscal (máximo 100 caracteres). */
+          /** @description Término de búsqueda por nombre o documento fiscal (máximo 100 caracteres). Los caracteres % y _ se buscan literalmente. */
           SearchTerm?: string;
-          /** @description Estado del tenant (informativo; el listado no lo aplica todavía). */
-          Status?: string;
+          /** @description Estado exacto del tenant: PendingProvisioning, Active o Suspended. Un valor no reconocido devuelve 400 con code Tenant.StatusInvalid. */
+          Status?: components['schemas']['TenantStatus'];
+          /** @description Orden del listado: CreatedDesc (por defecto), CreatedAsc o NameAsc. Todos desempatan por Id. Un valor no reconocido devuelve 400 con code Tenant.SortInvalid. */
+          Sort?: components['schemas']['TenantListSort'];
           /** @description Límite inferior inclusivo del rango de creación: CreatedAtUtc >= createdFrom. Instante UTC con offset explícito (por ejemplo, 2026-01-01T00:00:00Z). */
           CreatedFrom?: string;
-          /** @description Límite superior EXCLUSIVO del rango de creación: CreatedAtUtc < createdTo. Instante UTC con offset explícito (por ejemplo, 2026-02-01T00:00:00Z). Para un día local completo, envía el inicio del día siguiente. */
+          /** @description Límite superior EXCLUSIVO del rango de creación: CreatedAtUtc < createdTo. Instante UTC con offset explícito (por ejemplo, 2026-02-01T00:00:00Z). Para un día local completo, envía el inicio del día siguiente. Si createdFrom > createdTo devuelve 400 con code Tenant.InvalidDateRange. */
           CreatedTo?: string;
           /** @description Página solicitada (>= 1). Fuera de rango devuelve 400 con code Tenant.PageNumberOutOfRange. */
           PageNumber?: number | string;
@@ -3194,6 +3196,65 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/platform/tenants/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TenantSummaryDto'];
+            'text/json': components['schemas']['TenantSummaryDto'];
+            'text/plain': components['schemas']['TenantSummaryDto'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+            'text/json': components['schemas']['ProblemDetails'];
+            'text/plain': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+            'text/json': components['schemas']['ProblemDetails'];
+            'text/plain': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -7072,7 +7133,21 @@ export interface components {
       status: components['schemas']['TenantStatus'];
     };
     /** @enum {unknown} */
+    TenantListSort: 'CreatedDesc' | 'CreatedAsc' | 'NameAsc';
+    /** @enum {unknown} */
     TenantStatus: 'PendingProvisioning' | 'Active' | 'Suspended';
+    TenantSummaryDto: {
+      /** Format: int32 */
+      active: number | string;
+      /** Format: int32 */
+      createdThisMonth: number | string;
+      /** Format: int32 */
+      pendingProvisioning: number | string;
+      /** Format: int32 */
+      suspended: number | string;
+      /** Format: int32 */
+      total: number | string;
+    };
     UpdateBranchRequest: {
       city: string;
       country: string;

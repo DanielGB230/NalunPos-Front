@@ -1,12 +1,45 @@
-import type { components, paths, TenantDto, TenantStatus } from '@nalunpos/shared/data-access';
+import type {
+  components,
+  paths,
+  TenantDto,
+  TenantListSort,
+  TenantStatus,
+  TenantSummaryDto,
+} from '@nalunpos/shared/data-access';
 
-export type { TenantDto, TenantStatus };
+export type { TenantDto, TenantListSort, TenantStatus, TenantSummaryDto };
 
 // Query del listado derivada del contrato OpenAPI v1 (ADR 0016).
-// Incluye SearchTerm, Status, CreatedFrom, CreatedTo, PageNumber y PageSize.
+// Incluye SearchTerm, Status, Sort, CreatedFrom, CreatedTo, PageNumber y PageSize.
 export type TenantListQuery = NonNullable<
   paths['/api/v1/platform/tenants']['get']['parameters']['query']
 >;
+
+// Resumen agregado del listado de Tenants derivado del contrato OpenAPI v1 (ADR 0016).
+export type TenantSummary = components['schemas']['TenantSummaryDto'];
+
+/**
+ * Contadores normalizados a `number` para operar en la UI.
+ * El contrato serializa los enteros como `number | string`; esta vista elimina la
+ * ambigüedad una sola vez, en el límite del feature.
+ */
+export interface TenantSummaryCounters {
+  total: number;
+  active: number;
+  pendingProvisioning: number;
+  suspended: number;
+  createdThisMonth: number;
+}
+
+export function toTenantSummaryCounters(summary: TenantSummary): TenantSummaryCounters {
+  return {
+    total: Number(summary.total),
+    active: Number(summary.active),
+    pendingProvisioning: Number(summary.pendingProvisioning),
+    suspended: Number(summary.suspended),
+    createdThisMonth: Number(summary.createdThisMonth),
+  };
+}
 
 // Request de creación derivado del contrato OpenAPI v1 (ADR 0016).
 // No se declara a mano: cualquier cambio del backend se refleja al regenerar tipos.
@@ -21,6 +54,13 @@ export const TENANT_STATUS_LABELS: Record<TenantStatus, string> = {
   Active: 'Activo',
   PendingProvisioning: 'Aprovisionando',
   Suspended: 'Suspendido',
+};
+
+// Etiquetas de orden servido por el backend (orden determinista con desempate por Id).
+export const TENANT_LIST_SORT_LABELS: Record<TenantListSort, string> = {
+  CreatedDesc: 'Más recientes',
+  CreatedAsc: 'Más antiguos',
+  NameAsc: 'Nombre (A-Z)',
 };
 
 // Configuración tipada de insignias de estado para la UI (elimina comparaciones con strings sueltos)

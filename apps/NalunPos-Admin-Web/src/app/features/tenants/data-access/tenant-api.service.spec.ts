@@ -115,6 +115,51 @@ describe('TenantApiService', () => {
     req.flush(mockPagedResult);
   });
 
+  it('debe incluir status y sort en los parametros HTTP del listado', () => {
+    service
+      .getTenants({ PageNumber: 1, PageSize: 10, Status: 'Active', Sort: 'NameAsc' })
+      .subscribe();
+
+    const req = httpTesting.expectOne((r) =>
+      r.url.startsWith('https://api.nalunpos.com/api/v1/platform/tenants'),
+    );
+    expect(req.request.params.get('status')).toBe('Active');
+    expect(req.request.params.get('sort')).toBe('NameAsc');
+    req.flush(mockPagedResult);
+  });
+
+  it('no debe enviar status cuando el filtro es "todos"', () => {
+    service.getTenants({ PageNumber: 1, PageSize: 10, Sort: 'CreatedDesc' }).subscribe();
+
+    const req = httpTesting.expectOne((r) =>
+      r.url.startsWith('https://api.nalunpos.com/api/v1/platform/tenants'),
+    );
+    expect(req.request.params.has('status')).toBe(false);
+    expect(req.request.params.get('sort')).toBe('CreatedDesc');
+    req.flush(mockPagedResult);
+  });
+
+  it('debe obtener el resumen desde GET /api/v1/platform/tenants/summary', () => {
+    const summary = {
+      total: 8,
+      active: 4,
+      pendingProvisioning: 3,
+      suspended: 1,
+      createdThisMonth: 2,
+    };
+
+    let result: typeof summary | undefined;
+    service.getTenantsSummary().subscribe((data) => {
+      result = data;
+    });
+
+    const req = httpTesting.expectOne('https://api.nalunpos.com/api/v1/platform/tenants/summary');
+    expect(req.request.method).toBe('GET');
+    req.flush(summary);
+
+    expect(result).toEqual(summary);
+  });
+
   it('debe crear un nuevo tenant mediante POST /api/v1/platform/tenants', () => {
     const request: CreateTenantRequest = {
       name: 'Empresa Gamma',

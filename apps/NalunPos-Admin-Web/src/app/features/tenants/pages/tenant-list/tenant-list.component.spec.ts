@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import type { PageEvent } from '@angular/material/paginator';
 import { TenantListComponent } from './tenant-list.component';
 import { TenantApiService } from '../../data-access/tenant-api.service';
-import type { TenantDto } from '../../models/tenant.model';
+import type { TenantDto, TenantSummary } from '../../models/tenant.model';
 import type { PagedResult } from '@nalunpos/shared/data-access';
 import { ConfirmationDialogService, NotificationService } from '@nalunpos/shared/ui';
 
@@ -14,6 +14,7 @@ describe('TenantListComponent', () => {
   let component: TenantListComponent;
   let apiMock: {
     getTenants: ReturnType<typeof vi.fn>;
+    getTenantsSummary: ReturnType<typeof vi.fn>;
     createTenant: ReturnType<typeof vi.fn>;
     getTenantById: ReturnType<typeof vi.fn>;
     updateTenant: ReturnType<typeof vi.fn>;
@@ -58,9 +59,18 @@ describe('TenantListComponent', () => {
     hasNextPage: false,
   };
 
+  const mockSummary: TenantSummary = {
+    total: 8,
+    active: 4,
+    pendingProvisioning: 3,
+    suspended: 1,
+    createdThisMonth: 2,
+  };
+
   beforeEach(async () => {
     apiMock = {
       getTenants: vi.fn().mockReturnValue(of(mockPagedResult)),
+      getTenantsSummary: vi.fn().mockReturnValue(of(mockSummary)),
       createTenant: vi.fn(),
       getTenantById: vi.fn().mockReturnValue(of(mockTenants[0]!)),
       updateTenant: vi.fn(),
@@ -220,11 +230,127 @@ describe('TenantListComponent', () => {
     expect(apiMock.getTenants).toHaveBeenCalledTimes(1);
   });
 
-  it('debe cambiar el filtro rapido de estado', () => {
-    expect(component['selectedStatusFilter']()).toBe('all');
+  it('debe cambiar el filtro rapido de estado en el servidor y reiniciar a pagina 0', () => {
+    component.ngOnInit();
+    component['onPageChange']({ pageIndex: 2, pageSize: 10, length: 100 });
+    apiMock.getTenants.mockClear();
 
     component['setStatusFilter']('Active');
+
     expect(component['selectedStatusFilter']()).toBe('Active');
+    expect(component['pageIndex']()).toBe(0);
+    expect(apiMock.getTenants).toHaveBeenCalledTimes(1);
+    expect(apiMock.getTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({ PageNumber: 1, Status: 'Active', Sort: 'CreatedDesc' }),
+    );
+  });
+
+  it('debe ignorar un estado desconocido sin recargar', () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
+
+    component['setStatusFilter']('Inexistente');
+
+    expect(component['selectedStatusFilter']()).toBe('all');
+    expect(apiMock.getTenants).not.toHaveBeenCalled();
+  });
+
+  it('debe cargar el resumen real y reflejarlo en tabs y tarjetas', () => {
+    component.ngOnInit();
+
+    expect(apiMock.getTenantsSummary).toHaveBeenCalledTimes(1);
+    expect(component['summary']()).toEqual({
+      total: 8,
+      active: 4,
+      pendingProvisioning: 3,
+      suspended: 1,
+      createdThisMonth: 2,
+    });
+
+    const tabs = component['filterTabs']();
+    expect(tabs.map((tab) => tab.label)).toEqual([
+      'Todos (8)',
+      'Aprovisionando (3)',
+      'Activo (4)',
+      'Suspendido (1)',
+    ]);
+
+    const cards = component['metricsCards']();
+    expect(cards.map((card) => card.value)).toEqual([8, 4, 3, 1, 2]);
+  });
+
+  it('debe mostrar "—" en tabs y tarjetas si el resumen falla, sin cifras fijas', () => {
+    apiMock.getTenantsSummary.mockReturnValue(
+      throwError(() => ({ code: 'HTTP_500', message: 'Fallo', status: 500 })),
+    );
+
+    component.ngOnInit();
+
+    expect(component['summary']()).toBeNull();
+    const cards = component['metricsCards']();
+    expect(cards).toHaveLength(5);
+    expect(cards.every((card) => card.value === '—')).toBe(true);
+    expect(cards.every((card) => card.topIndicator === '—')).toBe(true);
+
+    const tabs = component['filterTabs']();
+    expect(tabs.every((tab) => tab.label.endsWith('(—)'))).toBe(true);
+  });
+
+  it('debe contar filtros activos reales (busqueda, estado, fechas y orden)', () => {
+    component.ngOnInit();
+    expect(component['activeFilterCount']()).toBe(0);
+
+    component['onSearchChange']('Alfa');
+    expect(component['activeFilterCount']()).toBe(1);
+
+    component['setStatusFilter']('Suspended');
+    expect(component['activeFilterCount']()).toBe(2);
+
+    component['onCreatedFromChange']('2026-05-10');
+    expect(component['activeFilterCount']()).toBe(3);
+
+    component['onDrawerSelectChange']({ section: 'Orden', value: 'NameAsc' });
+    expect(component['activeFilterCount']()).toBe(4);
+
+    component['clearFilters']();
+    expect(component['activeFilterCount']()).toBe(0);
+    expect(component['sortOption']()).toBe('CreatedDesc');
+  });
+
+  it('debe aplicar el orden desde el drawer en el servidor', () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
+
+    component['onDrawerSelectChange']({ section: 'Orden', value: 'CreatedAsc' });
+
+    expect(component['sortOption']()).toBe('CreatedAsc');
+    expect(component['pageIndex']()).toBe(0);
+    expect(apiMock.getTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({ Sort: 'CreatedAsc', PageNumber: 1 }),
+    );
+  });
+
+  it('debe aplicar el estado desde el select del drawer en el servidor', () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
+
+    component['onDrawerSelectChange']({ section: 'Estado', value: 'PendingProvisioning' });
+
+    expect(component['selectedStatusFilter']()).toBe('PendingProvisioning');
+    expect(apiMock.getTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({ Status: 'PendingProvisioning', PageNumber: 1 }),
+    );
+  });
+
+  it('debe refrescar listado y resumen tras cambiar el estado de un tenant', async () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
+    apiMock.getTenantsSummary.mockClear();
+
+    await component['toggleTenantStatus'](mockTenants[0]!);
+
+    expect(apiMock.getTenants).toHaveBeenCalledTimes(1);
+    expect(apiMock.getTenantsSummary).toHaveBeenCalledTimes(1);
   });
 
   it('debe conmutar la visibilidad de los filtros avanzados', () => {

@@ -7,6 +7,7 @@ import type {
   CreateTenantRequest,
   TenantDto,
   TenantListQuery,
+  TenantSummary,
   UpdateTenantRequest,
 } from '../models/tenant.model';
 
@@ -31,6 +32,16 @@ export class TenantApiService {
       params = params.set('searchTerm', searchTerm);
     }
 
+    // El filtro de estado se aplica en el servidor: nunca se filtra en el cliente.
+    if (query.Status) {
+      params = params.set('status', query.Status);
+    }
+
+    // El orden también lo resuelve el servidor con desempate determinista por Id.
+    if (query.Sort) {
+      params = params.set('sort', query.Sort);
+    }
+
     // El contrato es [createdFrom, createdTo): inferior inclusivo, superior EXCLUSIVO.
     if (query.CreatedFrom) {
       params = params.set('createdFrom', query.CreatedFrom);
@@ -41,6 +52,10 @@ export class TenantApiService {
     }
 
     return this.http.get<PagedResult<TenantDto>>(this.endpoint, { params });
+  }
+
+  getTenantsSummary(): Observable<TenantSummary> {
+    return this.http.get<TenantSummary>(`${this.endpoint}/summary`);
   }
 
   createTenant(request: CreateTenantRequest): Observable<string> {
