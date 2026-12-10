@@ -6,7 +6,7 @@
     <lib-page-hero-card [config]="heroConfig" (primaryActionClick)="openCreateModal()" />
 
     <!-- Métricas: lib-metrics-bento-grid (@nalunpos/shared/ui) -->
-    <lib-metrics-bento-grid [metrics]="metricsCards()" />
+    <lib-metrics-bento-grid [metrics]="metricsCards()" [columns]="5" />
 
     <!-- Filtros rápidos: lib-quick-filter-bar (@nalunpos/shared/ui) -->
     <lib-quick-filter-bar

@@ -30,4 +30,17 @@ describe('MetricsBentoGridComponent', () => {
     expect((component as any).cardStyles.orchid).toBeDefined();
     expect((component as any).cardStyles.cobalt).toBeDefined();
   });
+
+  it('debe usar 4 columnas por defecto y 5 cuando la vista lo solicita', () => {
+    const component = new MetricsBentoGridComponent();
+
+    expect(component['gridClass']).toContain('lg:grid-cols-4');
+    expect(component['gridClass']).not.toContain('lg:grid-cols-5');
+
+    component.columns = 5;
+
+    expect(component['gridClass']).toContain('lg:grid-cols-5');
+    expect(component['gridClass']).not.toContain('lg:grid-cols-4');
+    expect(component['gridClass']).toContain('grid-cols-1 sm:grid-cols-2');
+  });
 });

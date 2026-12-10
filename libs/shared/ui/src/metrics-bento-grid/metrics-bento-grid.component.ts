@@ -1,6 +1,6 @@
 // =============================================================================
 // MetricsBentoGridComponent — @nalunpos/shared/ui
-// Grid de 4 tarjetas de métricas en paletas cromáticas armónicas.
+// Grid de 4 o 5 tarjetas de métricas en paletas cromáticas armónicas.
 // Dumb Component: recibe array de MetricCardConfig via @Input.
 // Template: Tailwind CSS únicamente — sin SCSS, sin styleUrls.
 // ADR: Las clases Tailwind por variante se declaran en el mapa `cardStyles`
@@ -36,6 +36,22 @@ export class MetricsBentoGridComponent {
 
   /** Estado de carga para renderizar esqueletos de métricas */
   @Input() isLoading = false;
+
+  /**
+   * Columnas del grid en escritorio: 4 por defecto; 5 cuando la vista muestra
+   * cinco contadores (por ejemplo, el resumen de Tenants).
+   */
+  @Input() columns: 4 | 5 = 4;
+
+  /**
+   * Clases completas del grid por número de columnas. Se declaran como literales
+   * para que Tailwind las incluya en el bundle de producción.
+   */
+  protected get gridClass(): string {
+    return this.columns === 5
+      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4'
+      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
+  }
 
   /**
    * Mapa de clases Tailwind por variante cromática.

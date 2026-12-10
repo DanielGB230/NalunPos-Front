@@ -2,7 +2,7 @@
 <!-- Template: 100% Tailwind CSS — sin SCSS, sin styleUrls -->
 <!-- ADR: [class] binding con valores del mapa cardStyles garantiza PurgeCSS correcto -->
 @if (isLoading) {
-  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <section [class]="gridClass">
     <div class="glass-card p-5 rounded-2xl border border-white flex flex-col justify-between group">
       <div class="flex items-center justify-between">
         <div
@@ -98,7 +98,7 @@
     </div>
   </section>
 } @else {
-  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <section [class]="gridClass">
     @for (card of metrics; track card.label) {
       <div
         class="glass-card p-5 rounded-2xl border border-white flex flex-col justify-between group transition duration-300"
