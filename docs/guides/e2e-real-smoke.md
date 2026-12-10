@@ -30,6 +30,20 @@ Ambos comprueban que:
 2. Base de datos de desarrollo con el usuario semilla `admin@nalunpos.com` (`SuperAdmin`).
 3. Dependencias del front instaladas (`npm ci`).
 
+### 2.1 Esquema del API local y `SameSite=Strict` (no mezclar `http` y `https`)
+
+El front de desarrollo se sirve en `http://localhost:4200` y `http://localhost:4201`. El fallback de `environment.ts` de ambas aplicaciones apunta al perfil `http` de la API (`http://localhost:5073`), nunca a `https://localhost:7232`.
+
+Chrome aplica _schemeful same-site_: `http://localhost:4201` y `https://localhost:7232` cuentan como sitios distintos aunque compartan host. La cookie `nalunpos_rt` es `SameSite=Strict`, por lo que el navegador **bloquea el `Set-Cookie` del login** con `blockedReasons: ["SchemefulSameSiteStrict"]`; la cookie no se guarda y el `POST /auth/refresh` del F5 devuelve `401`, expulsando al usuario al login aunque CORS esté correctamente configurado.
+
+Reglas para el arranque local:
+
+- API con el perfil `http`: `dotnet run --project src/Pos.Api -c Release --no-build --launch-profile http` (solo `http://localhost:5073`).
+- Front en `http://localhost:4200` / `http://localhost:4201` (modo desarrollo).
+- No se arranca el front en `http` contra el perfil `https` de la API, ni al revés. Producción no cambia: front y API comparten `https` y el origen canónico.
+
+Verificación manual del arreglo: iniciar sesión, pulsar F5 y confirmar que la ruta protegida se conserva y que en la pestaña Network el `POST /api/v1/auth/refresh` responde `200` con `Set-Cookie` aceptado (`nalunpos_rt`, `HttpOnly`, `SameSite=Strict`). Repetir en `NalunPos-Web` y en `NalunPos-Admin-Web`.
+
 ## 3. Variables de entorno
 
 | Variable            | Ejemplo                 | Obligatoria |

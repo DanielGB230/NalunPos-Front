@@ -46,7 +46,7 @@ El archivo `index.html` de producción elimina por completo cualquier mención a
 
 ### 2.2 Política de Desarrollo Local (`src/index.dev.html`)
 
-Para permitir la depuración local con ASP.NET Core (`https://localhost:7232` u otros puertos de backend), el build de desarrollo (`configurations.development` en `project.json`) reemplaza el archivo de entrada mediante la opción `"index"`:
+Para permitir la depuración local con ASP.NET Core (por ejemplo el perfil `http` en `http://localhost:5073`, o el perfil `https` en `https://localhost:7232`), el build de desarrollo (`configurations.development` en `project.json`) reemplaza el archivo de entrada mediante la opción `"index"`:
 
 ```html
 <meta

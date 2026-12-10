@@ -7,6 +7,6 @@ import type { AppConfig } from '@nalunpos/shared/data-access';
 
 export const environment: AppConfig = {
   production: false,
-  apiUrl: 'https://localhost:7232',
+  apiUrl: 'http://localhost:5073',
   appName: 'NalunPos — Panel SuperAdmin',
 };
