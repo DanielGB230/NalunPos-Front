@@ -31,9 +31,9 @@ export * from './errors/not-found.component';
 
 // ── Layout Compartido y Navegación (App Shell, Header, Sidebar) ──
 export * from './layout/layout.service';
-export * from './layout/header.component';
-export * from './layout/sidebar.component';
-export * from './layout/app-shell.component';
+export * from './layout/header/header.component';
+export * from './layout/sidebar/sidebar.component';
+export * from './layout/app-shell/app-shell.component';
 
 // ── Autenticación Compartida ──
 export * from './auth/base-login.component';

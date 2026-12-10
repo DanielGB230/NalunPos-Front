@@ -246,7 +246,7 @@ El estado con cifras y fecha vigente está detallado en [`docs/STATUS.md`](./doc
 3. **Deuda de Landing Page:**
    - La etiqueta `scope:landing` está reservada en las reglas de ESLint, pero la aplicación correspondiente aún no ha sido generada en `apps/`.
 4. **Tipado `any` en Pruebas Unitarias de UI:**
-   - Existen exactamente **37 ocurrencias de `as any`** y **1 ocurrencia de `: any`** (en `header.component.spec.ts:17`), totalizando 38 usos de `any` concentrados exclusivamente en `libs/shared/ui/src/**/*.spec.ts` catalogados para refactorización en slices de limpieza de tests.
+   - Existen exactamente **37 ocurrencias de `as any`** y **1 ocurrencia de `: any`** (en `libs/shared/ui/src/layout/header/header.component.spec.ts:17`), totalizando 38 usos de `any` concentrados exclusivamente en `libs/shared/ui/src/**/*.spec.ts` catalogados para refactorización en slices de limpieza de tests.
 5. **Endpoints de Almacenes Pendientes en Backend:**
    - En `WarehouseApiService`, los métodos de modificación (`PUT`, `PATCH status`, `PATCH default`) lanzan errores descriptivos en espera de disponibilidad de endpoints en la API.
 6. **Normalización de Encabezados en ADRs Históricos:**

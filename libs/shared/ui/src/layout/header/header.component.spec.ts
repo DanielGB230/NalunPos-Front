@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { HeaderComponent } from './header.component';
-import { LayoutService } from './layout.service';
+import { LayoutService } from '../layout.service';
 import {
   APP_NAV_CONFIG,
   AUTH_GATEWAY,

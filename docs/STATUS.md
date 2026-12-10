@@ -111,7 +111,7 @@ Desglose de `apps/*`: `NalunPos-Admin-Web` 44.29% (66/149) y `NalunPos-Web` 26.8
 
 ### 4. Conteo de Usos de `any` en Tests de UI
 
-- **Estado:** Existen **38 usos de `any`** en el repositorio (**37 ocurrencias de `as any`** y **1 ocurrencia de `: any`** en `libs/shared/ui/src/layout/header.component.spec.ts:17`), concentrados exclusivamente en los specs de `libs/shared/ui/src/**/*.spec.ts`. Cero usos en código de producción (`apps/` o `libs/*/src/lib/`), verificado por grep.
+- **Estado:** Existen **38 usos de `any`** en el repositorio (**37 ocurrencias de `as any`** y **1 ocurrencia de `: any`** en `libs/shared/ui/src/layout/header/header.component.spec.ts:17`), concentrados exclusivamente en los specs de `libs/shared/ui/src/**/*.spec.ts`. Cero usos en código de producción (`apps/` o `libs/*/src/lib/`), verificado por grep.
 
 ### 5. Endpoints de Modificación en `WarehouseApiService`
 

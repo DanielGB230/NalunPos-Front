@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { SidebarComponent } from './sidebar.component';
-import { LayoutService } from './layout.service';
+import { LayoutService } from '../layout.service';
 import {
   APP_NAV_CONFIG,
   AUTH_GATEWAY,

@@ -4,7 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { APP_NAV_CONFIG, AUTH_GATEWAY, type AuthUserGateway } from '@nalunpos/shared/util';
-import { LayoutService } from './layout.service';
+import { LayoutService } from '../layout.service';
 
 @Component({
   selector: 'ui-header',

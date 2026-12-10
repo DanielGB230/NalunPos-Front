@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { APP_NAV_CONFIG, AUTH_GATEWAY } from '@nalunpos/shared/util';
-import { LayoutService } from './layout.service';
+import { LayoutService } from '../layout.service';
 
 @Component({
   selector: 'ui-sidebar',

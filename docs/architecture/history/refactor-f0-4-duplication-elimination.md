@@ -52,9 +52,9 @@ Para cumplir rigurosamente con esta restricción sin parches:
 | **Error 403**              | `apps/*/src/app/shared/components/forbidden/`                                      | `libs/shared/ui/src/errors/forbidden.component.ts`                                         |
 | **Error 404**              | `apps/*/src/app/shared/components/not-found/`                                      | `libs/shared/ui/src/errors/not-found.component.ts`                                         |
 | **Layout Service**         | `apps/*/src/app/core/layout/services/layout.service.ts`                            | `libs/shared/ui/src/layout/layout.service.ts`                                              |
-| **Header Component**       | `apps/*/src/app/core/layout/components/header/`                                    | `libs/shared/ui/src/layout/header.component.ts`                                            |
-| **Sidebar Component**      | `apps/*/src/app/core/layout/components/sidebar/`                                   | `libs/shared/ui/src/layout/sidebar.component.ts`                                           |
-| **App Shell**              | `apps/NalunPos-Web/.../web-layout/`<br>`apps/NalunPos-Admin-Web/.../admin-layout/` | `libs/shared/ui/src/layout/app-shell.component.ts`                                         |
+| **Header Component**       | `apps/*/src/app/core/layout/components/header/`                                    | `libs/shared/ui/src/layout/header/header.component.ts`                                     |
+| **Sidebar Component**      | `apps/*/src/app/core/layout/components/sidebar/`                                   | `libs/shared/ui/src/layout/sidebar/sidebar.component.ts`                                   |
+| **App Shell**              | `apps/NalunPos-Web/.../web-layout/`<br>`apps/NalunPos-Admin-Web/.../admin-layout/` | `libs/shared/ui/src/layout/app-shell/app-shell.component.ts`                               |
 | **Base Login**             | `apps/*/src/app/core/auth/components/login/`                                       | `libs/shared/ui/src/auth/base-login.component.ts`                                          |
 | **Configuraciones de App** | Hardcoded en templates y componentes                                               | `apps/*/src/app/core/config/nav.config.ts`<br>`apps/*/src/app/core/config/login.config.ts` |
 
