@@ -1,11 +1,11 @@
 // =============================================================================
 // FilterDrawerModel — @nalunpos/shared/ui
 // Modelo de configuración del Drawer lateral de filtros avanzados.
-// Soporta secciones de tipo: checkboxes | select | range
+// Soporta secciones de tipo: checkboxes | select | range | date-range
 // =============================================================================
 
 /** Tipo de sección de filtro */
-export type FilterSectionType = 'checkboxes' | 'select' | 'range';
+export type FilterSectionType = 'checkboxes' | 'select' | 'range' | 'date-range';
 
 /** Variante cromática de una opción de checkbox */
 export type FilterOptionVariant = 'default' | 'blue' | 'orchid';
@@ -45,6 +45,14 @@ export interface RangeConfig {
   ticks?: (string | number)[];
 }
 
+/** Configuración de un rango de fechas local (dos `<input type="date">`) */
+export interface DateRangeConfig {
+  /** Etiqueta del límite inferior (inclusivo) */
+  fromLabel: string;
+  /** Etiqueta del límite superior (exclusivo) */
+  toLabel: string;
+}
+
 /** Sección individual del drawer de filtros */
 export interface FilterSection {
   /** Etiqueta del grupo de filtros */
@@ -59,6 +67,8 @@ export interface FilterSection {
   selectOptions?: SelectOption[];
   /** Configuración del rango — solo para type: 'range' */
   rangeConfig?: RangeConfig;
+  /** Configuración del rango de fechas — solo para type: 'date-range' */
+  dateRangeConfig?: DateRangeConfig;
 }
 
 /**

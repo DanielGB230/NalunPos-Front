@@ -5,7 +5,7 @@
 // =============================================================================
 
 import { describe, it, expectTypeOf } from 'vitest';
-import type { CreateTenantRequest, TenantDto, TenantStatus } from './tenant.model';
+import type { CreateTenantRequest, TenantDto, TenantListQuery, TenantStatus } from './tenant.model';
 import type { components, paths } from '@nalunpos/shared/data-access';
 
 describe('Contrato OpenAPI v1 ↔ TenantDto y TenantStatus', () => {
@@ -48,5 +48,14 @@ describe('Contrato OpenAPI v1 ↔ TenantDto y TenantStatus', () => {
     type PostTenantsBody =
       paths['/api/v1/platform/tenants']['post']['requestBody']['content']['application/json'];
     expectTypeOf<PostTenantsBody>().toEqualTypeOf<OpenApiCreateTenantRequest>();
+  });
+
+  it('debe derivar la query del listado del contrato e incluir createdFrom/createdTo', () => {
+    type OpenApiGetTenantsQuery = paths['/api/v1/platform/tenants']['get']['parameters']['query'];
+    expectTypeOf<TenantListQuery>().toEqualTypeOf<NonNullable<OpenApiGetTenantsQuery>>();
+    expectTypeOf<TenantListQuery>().toHaveProperty('CreatedFrom');
+    expectTypeOf<TenantListQuery>().toHaveProperty('CreatedTo');
+    expectTypeOf<TenantListQuery['CreatedFrom']>().toEqualTypeOf<string | undefined>();
+    expectTypeOf<TenantListQuery['CreatedTo']>().toEqualTypeOf<string | undefined>();
   });
 });

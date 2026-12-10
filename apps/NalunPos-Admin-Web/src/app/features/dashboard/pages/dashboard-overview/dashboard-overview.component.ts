@@ -81,7 +81,7 @@ export class DashboardOverviewComponent implements OnInit {
 
   private loadRecentTenants(): void {
     this.isLoading.set(true);
-    this.tenantApiService.getTenants(1, 5, '').subscribe({
+    this.tenantApiService.getTenants({ PageNumber: 1, PageSize: 5 }).subscribe({
       next: (result) => {
         this.recentTenants.set(result.items);
         this.totalTenantsCount.set(result.totalCount);

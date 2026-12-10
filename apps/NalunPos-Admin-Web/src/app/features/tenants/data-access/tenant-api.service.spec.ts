@@ -68,7 +68,7 @@ describe('TenantApiService', () => {
 
   it('debe obtener tenants paginados mediante GET /api/v1/platform/tenants', () => {
     let result: PagedResult<TenantDto> | undefined;
-    service.getTenants(1, 10).subscribe((data) => {
+    service.getTenants({ PageNumber: 1, PageSize: 10 }).subscribe((data) => {
       result = data;
     });
 
@@ -85,13 +85,33 @@ describe('TenantApiService', () => {
   });
 
   it('debe incluir searchTerm en los parametros HTTP si se especifica', () => {
-    service.getTenants(1, 10, 'Alfa').subscribe();
+    service.getTenants({ PageNumber: 1, PageSize: 10, SearchTerm: '  Alfa  ' }).subscribe();
 
     const req = httpTesting.expectOne((r) =>
       r.url.startsWith('https://api.nalunpos.com/api/v1/platform/tenants'),
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('searchTerm')).toBe('Alfa');
+    req.flush(mockPagedResult);
+  });
+
+  it('debe incluir createdFrom y createdTo UTC cuando se especifican', () => {
+    service
+      .getTenants({
+        PageNumber: 2,
+        PageSize: 25,
+        CreatedFrom: '2026-05-10T00:00:00.000Z',
+        CreatedTo: '2026-05-11T00:00:00.000Z',
+      })
+      .subscribe();
+
+    const req = httpTesting.expectOne((r) =>
+      r.url.startsWith('https://api.nalunpos.com/api/v1/platform/tenants'),
+    );
+    expect(req.request.params.get('pageNumber')).toBe('2');
+    expect(req.request.params.get('pageSize')).toBe('25');
+    expect(req.request.params.get('createdFrom')).toBe('2026-05-10T00:00:00.000Z');
+    expect(req.request.params.get('createdTo')).toBe('2026-05-11T00:00:00.000Z');
     req.flush(mockPagedResult);
   });
 

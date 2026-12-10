@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import type { PageEvent } from '@angular/material/paginator';
 import { TenantListComponent } from './tenant-list.component';
@@ -110,7 +110,9 @@ describe('TenantListComponent', () => {
   it('debe inicializarse y cargar la lista de tenants en ngOnInit', () => {
     component.ngOnInit();
 
-    expect(apiMock.getTenants).toHaveBeenCalledWith(1, 10, '');
+    expect(apiMock.getTenants).toHaveBeenCalledWith(
+      expect.objectContaining({ PageNumber: 1, PageSize: 10 }),
+    );
     expect(component['tenants']()).toEqual(mockTenants);
     expect(component['totalCount']()).toBe(2);
     expect(component['isLoading']()).toBe(false);
@@ -148,7 +150,9 @@ describe('TenantListComponent', () => {
 
     expect(component['searchTerm']()).toBe('Alfa');
     expect(component['pageIndex']()).toBe(0);
-    expect(apiMock.getTenants).toHaveBeenCalledWith(1, 10, 'Alfa');
+    expect(apiMock.getTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({ PageNumber: 1, PageSize: 10, SearchTerm: 'Alfa' }),
+    );
   });
 
   it('debe actualizar paginacion y solicitar nueva pagina', () => {
@@ -164,7 +168,56 @@ describe('TenantListComponent', () => {
 
     expect(component['pageIndex']()).toBe(2);
     expect(component['pageSize']()).toBe(25);
-    expect(apiMock.getTenants).toHaveBeenCalledWith(3, 25, '');
+    expect(apiMock.getTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({ PageNumber: 3, PageSize: 25 }),
+    );
+  });
+
+  it('debe convertir el dia local a limites UTC inclusivo/exclusivo', () => {
+    component.ngOnInit();
+
+    component['onCreatedFromChange']('2026-05-10');
+    component['onCreatedToChange']('2026-05-20');
+
+    expect(apiMock.getTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        CreatedFrom: new Date(2026, 4, 10, 0, 0, 0, 0).toISOString(),
+        CreatedTo: new Date(2026, 4, 21, 0, 0, 0, 0).toISOString(),
+      }),
+    );
+  });
+
+  it('debe cancelar la peticion anterior cuando cambia un filtro (switchMap)', () => {
+    const first$ = new Subject<PagedResult<TenantDto>>();
+    const second$ = new Subject<PagedResult<TenantDto>>();
+    let call = 0;
+    apiMock.getTenants.mockImplementation(() => (call++ === 0 ? first$ : second$));
+
+    component.ngOnInit();
+    component['onSearchChange']('Alfa');
+
+    first$.next({ ...mockPagedResult, items: [mockTenants[0]!], totalCount: 1 });
+    second$.next(mockPagedResult);
+
+    expect(component['tenants']()).toEqual(mockTenants);
+    expect(component['totalCount']()).toBe(2);
+  });
+
+  it('debe limpiar todos los filtros y recargar desde la primera pagina', () => {
+    component.ngOnInit();
+    component['onCreatedFromChange']('2026-05-10');
+    component['onCreatedToChange']('2026-05-20');
+    component['selectedStatusFilter'].set('Suspended');
+    apiMock.getTenants.mockClear();
+
+    component['clearFilters']();
+
+    expect(component['searchTerm']()).toBe('');
+    expect(component['createdFromLocal']()).toBe('');
+    expect(component['createdToLocal']()).toBe('');
+    expect(component['selectedStatusFilter']()).toBe('all');
+    expect(component['pageIndex']()).toBe(0);
+    expect(apiMock.getTenants).toHaveBeenCalledTimes(1);
   });
 
   it('debe cambiar el filtro rapido de estado', () => {
@@ -185,6 +238,8 @@ describe('TenantListComponent', () => {
   });
 
   it('debe abrir modal de creacion de tenant y recargar si se crea', () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
     dialogMock.open.mockReturnValue({
       afterClosed: vi.fn().mockReturnValue(of(true)),
     });
@@ -196,10 +251,11 @@ describe('TenantListComponent', () => {
   });
 
   it('debe abrir modal de creacion de tenant y no recargar si se cancela', () => {
+    component.ngOnInit();
+    apiMock.getTenants.mockClear();
     dialogMock.open.mockReturnValue({
       afterClosed: vi.fn().mockReturnValue(of(false)),
     });
-    apiMock.getTenants.mockClear();
 
     component['openCreateModal']();
 
@@ -236,6 +292,7 @@ describe('TenantListComponent', () => {
   });
 
   it('debe precargar el tenant por ID antes de abrir el modal de edicion', () => {
+    component.ngOnInit();
     dialogMock.open.mockReturnValue({
       afterClosed: vi.fn().mockReturnValue(of(true)),
     });

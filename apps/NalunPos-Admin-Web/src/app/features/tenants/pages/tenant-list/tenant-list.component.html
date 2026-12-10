@@ -283,10 +283,14 @@
       [isOpen]="showAdvancedFilters()"
       [config]="drawerConfig"
       [resultCount]="totalCount()"
+      [dateFrom]="createdFromLocal()"
+      [dateTo]="createdToLocal()"
       resultLabel="Tenants"
       (close)="toggleAdvancedFilters()"
       (apply)="loadTenants()"
-      (clear)="searchTerm.set('')"
+      (dateFromChange)="onCreatedFromChange($event)"
+      (dateToChange)="onCreatedToChange($event)"
+      (clear)="clearFilters()"
     />
   }
 </div>

@@ -78,6 +78,18 @@ Estos invariantes **no se negocian** y no pueden diferirse a un slice posterior.
 - No existen endpoints `DELETE` sobre datos de negocio o financieros: se desactivan por estado o soft delete (por ejemplo `TenantStatus` o `IsActive`).
 - Cualquier excepción a estas dos reglas exige un ADR aprobado antes de implementarse.
 
+### 3.7 Listado de Tenants: extensión de filtros y deuda de escala
+
+El listado de tenants (`GET /api/v1/platform/tenants`) se diseñó para crecer sin reestructurar la base. Para añadir un filtro nuevo bastan tres puntos, sin tocar el flujo de paginación ni la cancelación de peticiones:
+
+1. **Contrato/estado:** un campo en el objeto de filtro del frontend (`TenantListQuery`, derivado de OpenAPI) y su propiedad equivalente en `GetTenantsRequest`/`GetTenantsQuery` del backend.
+2. **Persistencia:** una cláusula `Where` en `TenantRepository.GetPagedAsync`, aplicada solo si el filtro tiene valor, junto con su prueba de integración real contra SQL Server.
+3. **UI:** una sección o control en `drawerConfig` del `TenantListComponent` (`checkboxes`, `select`, `range` o `date-range`) y el binding correspondiente a la query.
+
+El rango de fechas es `[createdFrom, createdTo)`: `createdFrom` inclusivo y `createdTo` **EXCLUSIVO**, ambos instantes UTC. El frontend convierte el día local seleccionado al inicio de ese día local (`createdFrom`) y al inicio del día siguiente local (`createdTo`) antes de enviarlo.
+
+**Deuda de escala (no implementada, umbral cuantitativo):** si la plataforma supera **~10 000 tenants**, la búsqueda `LIKE '%x%'` deja de ser adecuada. En ese momento se reemplazará por búsqueda por prefijo (`LIKE 'x%'`) o full-text, y se añadirá un índice compuesto `(Status, CreatedAtUtc)` para sostener los filtros de estado y fecha. Hasta alcanzar el umbral no se añade el índice ni se cambia la semántica de búsqueda.
+
 ---
 
 ## 4. (c) Deuda absorbible

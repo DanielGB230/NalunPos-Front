@@ -6,6 +6,7 @@ import type {
   ChangeTenantStatusRequest,
   CreateTenantRequest,
   TenantDto,
+  TenantListQuery,
   UpdateTenantRequest,
 } from '../models/tenant.model';
 
@@ -20,17 +21,23 @@ export class TenantApiService {
     return `${this.config.apiUrl}/api/v1/platform/tenants`;
   }
 
-  getTenants(
-    pageNumber = 1,
-    pageSize = 10,
-    searchTerm?: string,
-  ): Observable<PagedResult<TenantDto>> {
+  getTenants(query: TenantListQuery = {}): Observable<PagedResult<TenantDto>> {
     let params = new HttpParams()
-      .set('pageNumber', pageNumber.toString())
-      .set('pageSize', pageSize.toString());
+      .set('pageNumber', String(query.PageNumber ?? 1))
+      .set('pageSize', String(query.PageSize ?? 10));
 
-    if (searchTerm && searchTerm.trim().length > 0) {
-      params = params.set('searchTerm', searchTerm.trim());
+    const searchTerm = query.SearchTerm?.trim();
+    if (searchTerm && searchTerm.length > 0) {
+      params = params.set('searchTerm', searchTerm);
+    }
+
+    // El contrato es [createdFrom, createdTo): inferior inclusivo, superior EXCLUSIVO.
+    if (query.CreatedFrom) {
+      params = params.set('createdFrom', query.CreatedFrom);
+    }
+
+    if (query.CreatedTo) {
+      params = params.set('createdTo', query.CreatedTo);
     }
 
     return this.http.get<PagedResult<TenantDto>>(this.endpoint, { params });

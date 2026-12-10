@@ -135,6 +135,39 @@
             }
           </div>
         }
+
+        <!-- Sección: Rango de fechas local -->
+        @if (section.type === 'date-range' && section.dateRangeConfig) {
+          <div class="space-y-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#605596]">
+              {{ section.label }}
+            </span>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex flex-col gap-1">
+                <span class="text-[10px] font-mono text-[#605596]">
+                  {{ section.dateRangeConfig.fromLabel }}
+                </span>
+                <input
+                  type="date"
+                  [value]="dateFrom"
+                  (change)="onDateFromChange($event)"
+                  class="w-full text-xs font-mono py-2 px-3 rounded-xl bg-white/80 border border-[#DEDAF4] focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/40 text-[#161B2D]"
+                />
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="text-[10px] font-mono text-[#605596]">
+                  {{ section.dateRangeConfig.toLabel }}
+                </span>
+                <input
+                  type="date"
+                  [value]="dateTo"
+                  (change)="onDateToChange($event)"
+                  class="w-full text-xs font-mono py-2 px-3 rounded-xl bg-white/80 border border-[#DEDAF4] focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/40 text-[#161B2D]"
+                />
+              </label>
+            </div>
+          </div>
+        }
       }
     </div>
 

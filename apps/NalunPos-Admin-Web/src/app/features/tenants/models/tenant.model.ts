@@ -1,6 +1,12 @@
-import type { components, TenantDto, TenantStatus } from '@nalunpos/shared/data-access';
+import type { components, paths, TenantDto, TenantStatus } from '@nalunpos/shared/data-access';
 
 export type { TenantDto, TenantStatus };
+
+// Query del listado derivada del contrato OpenAPI v1 (ADR 0016).
+// Incluye SearchTerm, Status, CreatedFrom, CreatedTo, PageNumber y PageSize.
+export type TenantListQuery = NonNullable<
+  paths['/api/v1/platform/tenants']['get']['parameters']['query']
+>;
 
 // Request de creación derivado del contrato OpenAPI v1 (ADR 0016).
 // No se declara a mano: cualquier cambio del backend se refleja al regenerar tipos.

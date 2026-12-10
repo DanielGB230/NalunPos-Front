@@ -1,10 +1,18 @@
 import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import type { PageEvent } from '@angular/material/paginator';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
-import type { AppError } from '@nalunpos/shared/data-access';
+import type { AppError, PagedResult } from '@nalunpos/shared/data-access';
 import type {
   FilterDrawerConfig,
   MetricCardConfig,
@@ -20,19 +28,31 @@ import {
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
 import { AppDatePipe } from '@nalunpos/shared/util';
+import { Subject, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import {
   TENANT_STATUS_BADGE_CONFIG,
   TENANT_STATUS_LABELS,
   type TenantDto,
+  type TenantListQuery,
   type TenantStatus,
   type TenantStatusBadgeConfig,
 } from '../../models/tenant.model';
+import {
+  toUtcStartOfLocalDay,
+  toUtcStartOfNextLocalDay,
+} from '../../models/tenant-date-range.util';
 import { TenantApiService } from '../../data-access/tenant-api.service';
 import { TenantCreateFormComponent } from '../../components/tenant-create/tenant-create-form.component';
 import {
   TenantEditFormComponent,
   type TenantEditDialogData,
 } from '../../components/tenant-edit/tenant-edit-form.component';
+
+/** Resultado interno de una carga del listado, incluido el error tipado. */
+interface TenantLoadOutcome {
+  result: PagedResult<TenantDto> | null;
+  error: AppError | null;
+}
 
 @Component({
   selector: 'app-tenant-list',
@@ -56,6 +76,13 @@ export class TenantListComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly confirmationDialog = inject(ConfirmationDialogService);
   private readonly notification = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
+   * Dispara una nueva carga del listado. `switchMap` cancela la petición HTTP en vuelo
+   * para que una respuesta tardía nunca sobrescriba un filtro más reciente.
+   */
+  private readonly reloadTrigger$ = new Subject<void>();
 
   protected readonly displayedColumns: string[] = [
     'name',
@@ -79,6 +106,8 @@ export class TenantListComponent implements OnInit {
   protected readonly pageSize = signal(10);
   protected readonly pageIndex = signal(0);
   protected readonly searchTerm = signal('');
+  protected readonly createdFromLocal = signal('');
+  protected readonly createdToLocal = signal('');
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
@@ -213,36 +242,89 @@ export class TenantListComponent implements OnInit {
           ticks: ['1 GB', '25 GB', '50 GB'],
         },
       },
+      {
+        label: 'Fecha de Registro',
+        type: 'date-range',
+        dateRangeConfig: { fromLabel: 'Desde', toLabel: 'Hasta' },
+      },
     ],
   };
 
   ngOnInit(): void {
-    this.loadTenants();
-  }
+    this.reloadTrigger$
+      .pipe(
+        startWith(undefined),
+        tap(() => {
+          this.isLoading.set(true);
+          this.errorMessage.set(null);
+        }),
+        switchMap(() =>
+          this.tenantApiService.getTenants(this.buildQuery()).pipe(
+            map((result): TenantLoadOutcome => ({ result, error: null })),
+            catchError((error: AppError) => of<TenantLoadOutcome>({ result: null, error })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ result, error }) => {
+        this.isLoading.set(false);
 
-  protected loadTenants(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.tenantApiService
-      .getTenants(this.pageIndex() + 1, this.pageSize(), this.searchTerm())
-      .subscribe({
-        next: (result) => {
-          this.tenants.set(result.items);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: (error: AppError) => {
-          this.isLoading.set(false);
+        if (error) {
           this.errorMessage.set(
             error.message || 'No se pudieron cargar los Tenants de la plataforma.',
           );
-        },
+          return;
+        }
+
+        if (result) {
+          this.tenants.set(result.items);
+          this.totalCount.set(result.totalCount);
+        }
       });
+  }
+
+  /**
+   * Construye la query del listado. Las fechas locales se convierten a límites UTC:
+   * `createdFrom` = inicio del día local (inclusivo) y `createdTo` = inicio del día
+   * siguiente local (EXCLUSIVO), de modo que el día elegido se incluye completo.
+   */
+  private buildQuery(): TenantListQuery {
+    return {
+      PageNumber: this.pageIndex() + 1,
+      PageSize: this.pageSize(),
+      SearchTerm: this.searchTerm().trim() || undefined,
+      CreatedFrom: toUtcStartOfLocalDay(this.createdFromLocal()),
+      CreatedTo: toUtcStartOfNextLocalDay(this.createdToLocal()),
+    };
+  }
+
+  protected loadTenants(): void {
+    this.reloadTrigger$.next();
   }
 
   protected onSearchChange(term: string): void {
     this.searchTerm.set(term);
+    this.pageIndex.set(0);
+    this.loadTenants();
+  }
+
+  protected onCreatedFromChange(localDate: string): void {
+    this.createdFromLocal.set(localDate);
+    this.pageIndex.set(0);
+    this.loadTenants();
+  }
+
+  protected onCreatedToChange(localDate: string): void {
+    this.createdToLocal.set(localDate);
+    this.pageIndex.set(0);
+    this.loadTenants();
+  }
+
+  protected clearFilters(): void {
+    this.searchTerm.set('');
+    this.createdFromLocal.set('');
+    this.createdToLocal.set('');
+    this.selectedStatusFilter.set('all');
     this.pageIndex.set(0);
     this.loadTenants();
   }

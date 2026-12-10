@@ -51,4 +51,19 @@ describe('AdvancedFilterDrawerComponent', () => {
     expect(containerClass).toContain('bg-[#FDF2F7]');
     expect(labelClass).toContain('font-medium');
   });
+
+  it('debe emitir los cambios del rango de fechas local', () => {
+    const component = new AdvancedFilterDrawerComponent();
+    const fromSpy = vi.fn();
+    const toSpy = vi.fn();
+
+    component.dateFromChange.subscribe(fromSpy);
+    component.dateToChange.subscribe(toSpy);
+
+    (component as any).onDateFromChange({ target: { value: '2026-05-10' } });
+    (component as any).onDateToChange({ target: { value: '2026-05-20' } });
+
+    expect(fromSpy).toHaveBeenCalledWith('2026-05-10');
+    expect(toSpy).toHaveBeenCalledWith('2026-05-20');
+  });
 });

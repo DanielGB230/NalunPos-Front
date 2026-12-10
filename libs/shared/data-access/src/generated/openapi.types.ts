@@ -3056,9 +3056,17 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description Término de búsqueda por nombre o documento fiscal (máximo 100 caracteres). */
           SearchTerm?: string;
+          /** @description Estado del tenant (informativo; el listado no lo aplica todavía). */
           Status?: string;
+          /** @description Límite inferior inclusivo del rango de creación: CreatedAtUtc >= createdFrom. Instante UTC con offset explícito (por ejemplo, 2026-01-01T00:00:00Z). */
+          CreatedFrom?: string;
+          /** @description Límite superior EXCLUSIVO del rango de creación: CreatedAtUtc < createdTo. Instante UTC con offset explícito (por ejemplo, 2026-02-01T00:00:00Z). Para un día local completo, envía el inicio del día siguiente. */
+          CreatedTo?: string;
+          /** @description Página solicitada (>= 1). Fuera de rango devuelve 400 con code Tenant.PageNumberOutOfRange. */
           PageNumber?: number | string;
+          /** @description Tamaño de página entre 1 y 100. Fuera de rango devuelve 400 con code Tenant.PageSizeOutOfRange. */
           PageSize?: number | string;
         };
         header?: never;
@@ -3076,6 +3084,17 @@ export interface paths {
             'application/json': components['schemas']['PagedResultOfTenantDto'];
             'text/json': components['schemas']['PagedResultOfTenantDto'];
             'text/plain': components['schemas']['PagedResultOfTenantDto'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+            'text/json': components['schemas']['ProblemDetails'];
+            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */

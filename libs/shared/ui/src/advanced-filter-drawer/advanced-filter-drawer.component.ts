@@ -31,6 +31,18 @@ export class AdvancedFilterDrawerComponent {
   /** Etiqueta de la unidad de resultados (ej: "Tenants", "Categorías") */
   @Input() resultLabel = 'resultados';
 
+  /** Día local (`YYYY-MM-DD`) del límite inferior del rango de fechas */
+  @Input() dateFrom = '';
+
+  /** Día local (`YYYY-MM-DD`) del límite superior del rango de fechas */
+  @Input() dateTo = '';
+
+  /** Emitido al cambiar el límite inferior del rango de fechas */
+  @Output() dateFromChange = new EventEmitter<string>();
+
+  /** Emitido al cambiar el límite superior del rango de fechas */
+  @Output() dateToChange = new EventEmitter<string>();
+
   /** Emitido al cerrar el drawer (clic en backdrop o botón X) */
   @Output() close = new EventEmitter<void>();
 
@@ -76,5 +88,15 @@ export class AdvancedFilterDrawerComponent {
       orchid: 'font-semibold text-[#9B2C67]',
     };
     return `text-xs ${map[variant]}`;
+  }
+
+  /** Emite el día local seleccionado en el límite inferior del rango de fechas. */
+  protected onDateFromChange(event: Event): void {
+    this.dateFromChange.emit((event.target as HTMLInputElement).value);
+  }
+
+  /** Emite el día local seleccionado en el límite superior del rango de fechas. */
+  protected onDateToChange(event: Event): void {
+    this.dateToChange.emit((event.target as HTMLInputElement).value);
   }
 }
