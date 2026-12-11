@@ -38,11 +38,12 @@ export interface AuthUserGateway {
   readonly id?: string;
   readonly email?: string | null;
   readonly role?: string;
-  readonly tenantId?: string;
+  readonly tenantId?: string | null;
 }
 
 export interface AuthGateway {
   readonly currentUser: Signal<AuthUserGateway | null>;
+  readonly hasValidAppSession: Signal<boolean>;
   login(credentials: { email: string; password: string }): Observable<unknown>;
   logout(): void;
 }

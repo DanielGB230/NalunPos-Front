@@ -5,8 +5,10 @@ import { Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { BaseLoginComponent } from './base-login.component';
 import {
+  AUTH_ERROR_CODES,
   AUTH_GATEWAY,
   LOGIN_CONFIG,
+  type AppError,
   type AuthGateway,
   type LoginConfig,
 } from '@nalunpos/shared/util';
@@ -138,6 +140,21 @@ describe('BaseLoginComponent', () => {
     expect(comp.errorMessage()).toContain('empresa');
     expect(comp.errorMessage()).not.toContain('SuperAdmin');
     expect(comp.errorMessage()).not.toContain('tenant');
+  });
+
+  it('debe mostrar el mensaje de audiencia cuando el login falla por Auth.AudienceMismatch', async () => {
+    const audienceError: AppError = {
+      status: 403,
+      code: AUTH_ERROR_CODES.AUDIENCE_MISMATCH,
+      message: 'No tienes permisos para realizar esta acción.',
+    };
+    authGatewayMock.login = vi.fn().mockReturnValue(throwError(() => audienceError));
+    const comp = createComponent();
+    comp.formModel.set({ email: 'user@example.com', password: 'password123' });
+
+    await comp.onSubmit();
+
+    expect(comp.errorMessage()).toBe('Esta cuenta no pertenece a este panel');
   });
 
   it('debe respetar Retry-After en 429, bloquear el envio y reactivarlo al agotarse', async () => {

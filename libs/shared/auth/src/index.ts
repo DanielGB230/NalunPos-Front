@@ -14,6 +14,7 @@ export {
   isRoleTenantCoherent,
 } from './models/user-role.model';
 export type { UserRole, PlatformRole, TenantRole } from './models/user-role.model';
+export { APP_ALLOWED_ROLES } from './tokens/app-allowed-roles.token';
 
 // Contratos de autenticación
 export type { LoginRequest, AuthResponse } from './interfaces/auth.interfaces';

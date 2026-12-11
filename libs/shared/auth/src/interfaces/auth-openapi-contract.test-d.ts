@@ -82,7 +82,7 @@ describe('Contrato OpenAPI v1 ↔ DTOs de Autenticación y Almacenes', () => {
 
   it('debe garantizar que POST /api/v1/auth/logout responde 204 sin contenido tipado', () => {
     type LogoutResponses = paths['/api/v1/auth/logout']['post']['responses'];
-    expectTypeOf<keyof LogoutResponses>().toEqualTypeOf<204 | 401>();
+    expectTypeOf<keyof LogoutResponses>().toEqualTypeOf<204 | 400 | 401>();
     expectTypeOf<LogoutResponses[204]['content']['application/json']>().toBeUnknown();
   });
 

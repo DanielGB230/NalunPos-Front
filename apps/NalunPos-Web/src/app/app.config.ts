@@ -16,6 +16,8 @@ import { provideRouter, withComponentInputBinding, withViewTransitions } from '@
 import { provideHttpClient, withInterceptors, withFetch } from '@angular/common/http';
 import { appRoutes } from './app.routes';
 import {
+  APP_ALLOWED_ROLES,
+  TENANT_ROLES,
   authTokenInterceptor,
   sessionExpiredInterceptor,
   sessionRefreshInterceptor,
@@ -50,6 +52,7 @@ export const appConfig: ApplicationConfig = {
     // Configuración compartida de Layout, Navegación y Autenticación
     { provide: APP_NAV_CONFIG, useValue: WEB_NAV_CONFIG },
     { provide: LOGIN_CONFIG, useValue: WEB_LOGIN_CONFIG },
+    { provide: APP_ALLOWED_ROLES, useValue: TENANT_ROLES },
     { provide: AUTH_GATEWAY, useExisting: AuthService },
 
     // Refresh de arranque: restaura la sesión en memoria desde la cookie HttpOnly.

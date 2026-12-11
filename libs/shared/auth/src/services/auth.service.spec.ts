@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import type { AppError } from '@nalunpos/shared/data-access';
 import { Subject, of, throwError } from 'rxjs';
 import type { AuthResponse, LoginRequest } from '../interfaces/auth.interfaces';
+import { TENANT_ROLES } from '../models/user-role.model';
+import { APP_ALLOWED_ROLES } from '../tokens/app-allowed-roles.token';
 import { AuthApiClient } from './auth-api.client';
 import { AuthService } from './auth.service';
 import { SessionRefreshCoordinator } from './session-refresh.coordinator';
@@ -445,5 +447,29 @@ describe('AuthService', () => {
     expect(result).toBeUndefined();
     expect(routerMock.navigate).toHaveBeenCalledWith(['/login']);
     expect(service.currentUser()).toBeNull();
+  });
+
+  it('debe validar hasValidAppSession segun APP_ALLOWED_ROLES de la aplicacion', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: AuthApiClient, useValue: authApiMock },
+        { provide: SessionRefreshCoordinator, useValue: coordinatorMock },
+        { provide: Router, useValue: routerMock },
+        { provide: APP_ALLOWED_ROLES, useValue: TENANT_ROLES },
+      ],
+    });
+    const scopedService = TestBed.inject(AuthService);
+
+    expect(scopedService.hasValidAppSession()).toBe(false);
+
+    authApiMock.login.mockReturnValue(of(mockSuperAdminResponse));
+    scopedService.login({ email: 'admin@nalunpos.com', password: 'pwd' }).subscribe();
+    expect(scopedService.hasValidAppSession()).toBe(false);
+
+    authApiMock.login.mockReturnValue(of(mockTenantCajeroResponse));
+    scopedService.login({ email: 'cajero@empresa.com', password: 'pwd' }).subscribe();
+    expect(scopedService.hasValidAppSession()).toBe(true);
   });
 });

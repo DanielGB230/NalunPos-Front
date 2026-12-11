@@ -9,10 +9,12 @@
 import { Injectable, computed, inject, signal, type Signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AppError } from '@nalunpos/shared/data-access';
+import { AUTH_ERROR_CODES } from '@nalunpos/shared/util';
 import { EMPTY, catchError, map, of, switchMap, throwError, type Observable } from 'rxjs';
 import type { AuthResponse, LoginRequest } from '../interfaces/auth.interfaces';
-import type { UserRole } from '../models/user-role.model';
+import { isRoleTenantCoherent, isUserRole, type UserRole } from '../models/user-role.model';
 import { UserSession } from '../models/user-session.model';
+import { APP_ALLOWED_ROLES } from '../tokens/app-allowed-roles.token';
 import { AuthApiClient } from './auth-api.client';
 import { SessionRefreshCoordinator } from './session-refresh.coordinator';
 
@@ -21,6 +23,7 @@ export class AuthService {
   private readonly authApi = inject(AuthApiClient);
   private readonly sessionRefresh = inject(SessionRefreshCoordinator);
   private readonly router = inject(Router);
+  private readonly allowedRoles = inject(APP_ALLOWED_ROLES, { optional: true });
 
   // ─── Estado de la sesión (Signal-First, solo memoria) ─────────────────────
   private readonly _currentUser = signal<UserSession | null>(null);
@@ -29,6 +32,26 @@ export class AuthService {
   readonly isAuthenticated: Signal<boolean> = computed(() => {
     const user = this._currentUser();
     return user !== null && !user.isExpired;
+  });
+  readonly hasValidAppSession: Signal<boolean> = computed(() => {
+    if (!this.isAuthenticated()) {
+      return false;
+    }
+
+    const user = this._currentUser();
+    if (
+      user === null ||
+      !isUserRole(user.role) ||
+      !isRoleTenantCoherent(user.role, user.tenantId)
+    ) {
+      return false;
+    }
+
+    if (this.allowedRoles === null) {
+      return true;
+    }
+
+    return this.allowedRoles.includes(user.role);
   });
   readonly userRole: Signal<UserRole | null> = computed(() => this._currentUser()?.role ?? null);
   readonly tenantId: Signal<string | null> = computed(() => this._currentUser()?.tenantId ?? null);
@@ -123,7 +146,7 @@ export class AuthService {
   // ─── Privados ──────────────────────────────────────────────────────────────
   private createInvalidSessionError(): AppError {
     return {
-      code: 'AUTH_INVALID_SESSION',
+      code: AUTH_ERROR_CODES.INVALID_SESSION,
       message: 'No fue posible iniciar sesión. Verifica tus credenciales e intenta de nuevo.',
       status: 401,
     };

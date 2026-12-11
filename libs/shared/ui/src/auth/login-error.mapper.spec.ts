@@ -1,5 +1,10 @@
+import { AUTH_ERROR_CODES, type AppError } from '@nalunpos/shared/util';
 import { describe, expect, it } from 'vitest';
-import { mapLoginError } from './login-error.mapper';
+import {
+  LOGIN_AUDIENCE_MISMATCH_MESSAGE,
+  LOGIN_AUDIENCE_UNRESOLVED_MESSAGE,
+  mapLoginError,
+} from './login-error.mapper';
 
 describe('login-error.mapper', () => {
   it('mapea un 401 generico sin exponer el detalle del backend', () => {
@@ -56,10 +61,31 @@ describe('login-error.mapper', () => {
   });
 
   it('mapea el 403 tenant not active igual que el suspendido', () => {
-    const view = mapLoginError({ status: 403, code: 'Tenant.NotActive' });
+    const view = mapLoginError({ status: 403, code: AUTH_ERROR_CODES.TENANT_NOT_ACTIVE });
 
     expect(view.kind).toBe('tenant-access');
     expect(view.message).toContain('suspendido o pendiente de activación');
+  });
+
+  it('mapea Auth.AudienceMismatch (403) y Auth.AudienceUnresolved (400) vía AppError tipado', () => {
+    const mismatchError: AppError = {
+      status: 403,
+      code: AUTH_ERROR_CODES.AUDIENCE_MISMATCH,
+      message: 'No tienes permisos para realizar esta acción.',
+    };
+    const unresolvedError: AppError = {
+      status: 400,
+      code: AUTH_ERROR_CODES.AUDIENCE_UNRESOLVED,
+      message: 'Origin inválido.',
+    };
+
+    const mismatchView = mapLoginError(mismatchError);
+    expect(mismatchView.kind).toBe('audience-mismatch');
+    expect(mismatchView.message).toBe(LOGIN_AUDIENCE_MISMATCH_MESSAGE);
+
+    const unresolvedView = mapLoginError(unresolvedError);
+    expect(unresolvedView.kind).toBe('audience-unresolved');
+    expect(unresolvedView.message).toBe(LOGIN_AUDIENCE_UNRESOLVED_MESSAGE);
   });
 
   it('mapea el 429 con Retry-After del servidor', () => {
