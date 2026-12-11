@@ -1,7 +1,7 @@
 // =============================================================================
-// Utilidades de rango de fechas — feature Tenants (NalunPos-Admin-Web)
-// El contrato del API es [createdFrom, createdTo): el límite inferior es
-// inclusivo y el superior es EXCLUSIVO, ambos instantes UTC con offset.
+// Utilidades de rango de fechas — compartidas por Tenants e Inventario
+// El contrato del API es [from, to): el límite inferior es inclusivo y el
+// superior es EXCLUSIVO, ambos instantes UTC con offset.
 // =============================================================================
 
 /**
@@ -52,16 +52,15 @@ function buildLocalMidnight(localDate: string, dayOffset: number): string | unde
 
   const localMidnight = new Date(year, month - 1, day + dayOffset, 0, 0, 0, 0);
 
-  // Rechaza fechas imposibles (por ejemplo 2026-02-31) solo para el día base.
-  if (dayOffset === 0) {
-    const isSameDay =
-      localMidnight.getFullYear() === year &&
-      localMidnight.getMonth() === month - 1 &&
-      localMidnight.getDate() === day;
+  // Rechaza fechas imposibles (por ejemplo 2026-02-31) antes de aplicar el desplazamiento.
+  const baseLocalMidnight = new Date(year, month - 1, day, 0, 0, 0, 0);
+  const isSameDay =
+    baseLocalMidnight.getFullYear() === year &&
+    baseLocalMidnight.getMonth() === month - 1 &&
+    baseLocalMidnight.getDate() === day;
 
-    if (!isSameDay) {
-      return undefined;
-    }
+  if (!isSameDay) {
+    return undefined;
   }
 
   return localMidnight.toISOString();

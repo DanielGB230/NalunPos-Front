@@ -20,6 +20,9 @@ export * from './models/tenant.model';
 export * from './models/category.model';
 export * from './models/product.model';
 export * from './models/inventory.model';
+export * from './models/stock-level.model';
+export * from './models/stock-adjustment.model';
+export * from './models/stock-transfer.model';
 
 // Contratos y tipos generados desde OpenAPI v1
 export * from './generated/openapi.types';
@@ -31,3 +34,6 @@ export * from './services/supplier-api.service';
 export * from './services/category-api.service';
 export * from './services/product-api.service';
 export * from './services/inventory-api.service';
+export * from './services/stock-level-api.service';
+export * from './services/stock-adjustment-api.service';
+export * from './services/stock-transfer-api.service';

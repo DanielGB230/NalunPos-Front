@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import type { CreateStockTransferRequest, StockTransfer } from '../models/stock-transfer.interface';
-import { type PagedResult, APP_CONFIG } from '@nalunpos/shared/data-access';
+import { APP_CONFIG } from '../config/app-config.token';
+import type { PagedResult } from '../interfaces/paged-result.interface';
+import type { CreateStockTransferRequest, StockTransfer } from '../models/stock-transfer.model';
 
 @Injectable({
   providedIn: 'root',

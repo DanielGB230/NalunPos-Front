@@ -1,81 +1,115 @@
-// =============================================================================
-// StockListComponent — NalunPos-Web / features/inventario
-// Smart Component: muestra el stock actual por almacén con paginación y búsqueda.
-// Usa rxResource para carga reactiva. Reacciona a cambios de warehouseId y refreshTick.
-// Angular 22 — Zoneless — Standalone — Tailwind v4 only
-// =============================================================================
-
-import type { OnChanges, SimpleChanges } from '@angular/core';
-import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
-import { MatTableModule } from '@angular/material/table';
+import type { OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Input,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { PageEvent } from '@angular/material/paginator';
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { Subject, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
+import type {
+  AppError,
+  InventoryStockItemDto,
+  InventoryStockQuery,
+  PagedResult,
+} from '@nalunpos/shared/data-access';
+import { StockLevelApiService } from '@nalunpos/shared/data-access';
 import type { QuickFilterTab } from '@nalunpos/shared/ui';
 import { QuickFilterBarComponent } from '@nalunpos/shared/ui';
-import type { StockLevel } from '../../models/stock-level.interface';
-import { StockLevelApiService } from '../../data-access/stock-level-api.service';
+import { StockThresholdFormComponent } from '../stock-threshold-form/stock-threshold-form.component';
+
+interface StockLoadOutcome {
+  result: PagedResult<InventoryStockItemDto> | null;
+  error: AppError | null;
+}
 
 @Component({
   selector: 'app-stock-list',
   standalone: true,
-  imports: [MatTableModule, MatPaginatorModule, QuickFilterBarComponent],
+  imports: [MatPaginatorModule, QuickFilterBarComponent, StockThresholdFormComponent],
   templateUrl: './stock-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StockListComponent implements OnChanges {
+export class StockListComponent implements OnInit, OnChanges {
   private readonly stockLevelApi = inject(StockLevelApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly reloadTrigger$ = new Subject<void>();
 
   @Input() warehouseId: string | null = null;
   @Input() refreshTick = 0;
+  @ViewChild(StockThresholdFormComponent)
+  private readonly thresholdForm?: StockThresholdFormComponent;
 
-  // ── Estado reactivo ──
-  protected readonly stockLevels = signal<StockLevel[]>([]);
-  protected readonly totalCount = signal(0);
+  protected readonly stockLevels = signal<InventoryStockItemDto[]>([]);
+  protected readonly totalCount = signal<number | null>(null);
   protected readonly pageSize = signal(10);
   protected readonly pageIndex = signal(0);
   protected readonly searchTerm = signal('');
+  protected readonly lowStockOnly = signal(false);
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly stockFilter = signal<'all' | 'ok' | 'low' | 'reserved'>('all');
 
-  // ── Columnas de la tabla ──
-  protected readonly displayedColumns: string[] = [
-    'producto',
-    'disponible',
-    'reservado',
-    'minimo',
-    'estado',
-  ];
+  protected readonly filterTabs = computed<QuickFilterTab[]>(() => [
+    {
+      key: 'all',
+      label: `Todos (${this.totalCount() ?? '—'})`,
+      colorVariant: 'default',
+    },
+    {
+      key: 'low',
+      label: 'Stock bajo',
+      colorVariant: 'orchid',
+      hasPing: this.stockLevels().some((level) => level.isBelowMinThreshold),
+    },
+  ]);
 
-  // ── Filtros rápidos ──
-  protected readonly filterTabs = computed<QuickFilterTab[]>(() => {
-    const items = this.stockLevels();
-    const lowCount = items.filter((s) => s.isBelowMinThreshold).length;
-    return [
-      { key: 'all', label: `Todos (${this.totalCount()})`, colorVariant: 'default' },
-      {
-        key: 'ok',
-        label: `OK (${items.filter((s) => !s.isBelowMinThreshold).length})`,
-        colorVariant: 'blue',
-      },
-      {
-        key: 'low',
-        label: `Stock Bajo (${lowCount})`,
-        colorVariant: 'orchid',
-        hasPing: lowCount > 0,
-      },
-    ];
+  protected readonly activeFilterCount = computed(() => {
+    let count = 0;
+    if (this.searchTerm().trim()) count += 1;
+    if (this.lowStockOnly()) count += 1;
+    return count;
   });
 
-  // ── Stock filtrado localmente ──
-  protected readonly filteredStock = computed(() => {
-    const filter = this.stockFilter();
-    const items = this.stockLevels();
-    if (filter === 'all') return items;
-    if (filter === 'ok') return items.filter((s) => !s.isBelowMinThreshold);
-    if (filter === 'low') return items.filter((s) => s.isBelowMinThreshold);
-    return items;
-  });
+  ngOnInit(): void {
+    this.reloadTrigger$
+      .pipe(
+        startWith(undefined),
+        tap(() => {
+          this.isLoading.set(true);
+          this.errorMessage.set(null);
+        }),
+        switchMap(() =>
+          this.stockLevelApi.getStock(this.buildQuery()).pipe(
+            map((result): StockLoadOutcome => ({ result, error: null })),
+            catchError((error: AppError) => of<StockLoadOutcome>({ result: null, error })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ result, error }) => {
+        this.isLoading.set(false);
+
+        if (error) {
+          this.stockLevels.set([]);
+          this.totalCount.set(null);
+          this.errorMessage.set(
+            error.message || 'No se pudieron cargar las existencias de inventario.',
+          );
+          return;
+        }
+
+        if (result) {
+          this.stockLevels.set(result.items);
+          this.totalCount.set(result.totalCount);
+        }
+      });
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['warehouseId'] || changes['refreshTick']) {
@@ -85,23 +119,7 @@ export class StockListComponent implements OnChanges {
   }
 
   protected loadStock(): void {
-    if (!this.warehouseId) return;
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.stockLevelApi
-      .getStockByWarehouse(this.warehouseId, this.pageIndex() + 1, this.pageSize())
-      .subscribe({
-        next: (result) => {
-          this.stockLevels.set(result.items);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.isLoading.set(false);
-          this.errorMessage.set('No se pudo cargar el stock del almacén seleccionado.');
-        },
-      });
+    this.reloadTrigger$.next();
   }
 
   protected onSearchChange(term: string): void {
@@ -111,7 +129,9 @@ export class StockListComponent implements OnChanges {
   }
 
   protected onFilterChange(key: string): void {
-    this.stockFilter.set(key as 'all' | 'ok' | 'low' | 'reserved');
+    this.lowStockOnly.set(key === 'low');
+    this.pageIndex.set(0);
+    this.loadStock();
   }
 
   protected onPageChange(event: PageEvent): void {
@@ -120,9 +140,21 @@ export class StockListComponent implements OnChanges {
     this.loadStock();
   }
 
-  protected getAvailabilityPercent(level: StockLevel): number {
-    const total = level.quantityAvailable + level.quantityReserved;
-    if (total === 0) return 0;
-    return Math.round((level.quantityAvailable / total) * 100);
+  protected hasReservedStock(level: InventoryStockItemDto): boolean {
+    return Number(level.quantityReserved) > 0;
+  }
+
+  protected openThresholdDialog(level: InventoryStockItemDto): void {
+    this.thresholdForm?.open(level);
+  }
+
+  private buildQuery(): InventoryStockQuery {
+    return {
+      WarehouseId: this.warehouseId ?? undefined,
+      SearchTerm: this.searchTerm().trim() || undefined,
+      LowStockOnly: this.lowStockOnly(),
+      PageNumber: this.pageIndex() + 1,
+      PageSize: this.pageSize(),
+    };
   }
 }

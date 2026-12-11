@@ -1,6 +1,5 @@
-import type { components } from '@nalunpos/shared/data-access';
+import type { components } from '../generated/openapi.types';
 
-// Contratos derivados de OpenAPI v1 (ADR 0016): sin enums ni DTOs manuales.
 export type StockAdjustmentReason = components['schemas']['StockAdjustmentReason'];
 export type StockAdjustmentLine = components['schemas']['StockAdjustmentLineDto'];
 export type StockAdjustment = components['schemas']['StockAdjustmentDto'];

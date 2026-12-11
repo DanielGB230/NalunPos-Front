@@ -9,9 +9,11 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormField, form, required, min } from '@angular/forms/signals';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import type { AppError, Warehouse } from '@nalunpos/shared/data-access';
+import {
+  StockTransferApiService,
+  type CreateStockTransferRequest,
+} from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
-import type { CreateStockTransferRequest } from '../../models/stock-transfer.interface';
-import { StockTransferApiService } from '../../data-access/stock-transfer-api.service';
 
 export interface TransferDialogData {
   warehouses: Warehouse[];

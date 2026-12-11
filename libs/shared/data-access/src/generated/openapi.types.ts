@@ -2069,7 +2069,61 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    get: {
+      parameters: {
+        query?: {
+          ProductId?: string;
+          WarehouseId?: string;
+          MovementType?: components['schemas']['InventoryMovementType'];
+          CreatedFrom?: string;
+          CreatedTo?: string;
+          PageNumber?: number | string;
+          PageSize?: number | string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PagedResultOfInventoryMovementItemDto'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
     put?: never;
     post: {
       parameters: {
@@ -2281,6 +2335,162 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v1/inventory/stock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          WarehouseId?: string;
+          SearchTerm?: string;
+          LowStockOnly?: boolean;
+          PageNumber?: number | string;
+          PageSize?: number | string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PagedResultOfInventoryStockItemDto'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/inventory/stock/{stockLevelId}/min-threshold': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          stockLevelId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/*+json': components['schemas']['UpdateStockMinThresholdRequest'];
+          'application/json': components['schemas']['UpdateStockMinThresholdRequest'];
+          'text/json': components['schemas']['UpdateStockMinThresholdRequest'];
+        };
+      };
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': unknown;
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
     trace?: never;
   };
   '/api/v1/invoices': {
@@ -6579,6 +6789,29 @@ export interface components {
       /** Format: uuid */
       referenceId: null | string;
     };
+    InventoryMovementItemDto: {
+      barcode: null | string;
+      /** Format: date-time */
+      createdAtUtc: string;
+      /** Format: uuid */
+      id: string;
+      movementType: components['schemas']['InventoryMovementType'];
+      movementTypeName: string;
+      notes: null | string;
+      /** Format: date-time */
+      occurredAtUtc: string;
+      /** Format: uuid */
+      productId: string;
+      productName: string;
+      /** Format: double */
+      quantity: number | string;
+      /** Format: uuid */
+      referenceId: null | string;
+      sku: string;
+      /** Format: uuid */
+      warehouseId: string;
+      warehouseName: string;
+    };
     /** @enum {unknown} */
     InventoryMovementType:
       | 'Purchase'
@@ -6588,6 +6821,29 @@ export interface components {
       | 'ReturnToSupplier'
       | 'TransferOut'
       | 'TransferIn';
+    InventoryStockItemDto: {
+      barcode: null | string;
+      /** Format: uuid */
+      containerId: null | string;
+      /** Format: uuid */
+      id: string;
+      isBelowMinThreshold: boolean;
+      /** Format: double */
+      minStockThreshold: number | string;
+      /** Format: uuid */
+      productId: string;
+      productName: string;
+      /** Format: double */
+      quantityAvailable: number | string;
+      /** Format: double */
+      quantityReserved: number | string;
+      sku: string;
+      /** Format: double */
+      totalPhysical: number | string;
+      /** Format: uuid */
+      warehouseId: string;
+      warehouseName: string;
+    };
     /** @enum {unknown} */
     InvoiceDocumentType: 'Invoice' | 'Receipt';
     InvoiceDto: {
@@ -6699,6 +6955,32 @@ export interface components {
       hasNextPage?: boolean;
       hasPreviousPage?: boolean;
       items: components['schemas']['InventoryMovementDto'][];
+      /** Format: int32 */
+      pageNumber: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+      /** Format: int32 */
+      totalPages?: number | string;
+    };
+    PagedResultOfInventoryMovementItemDto: {
+      hasNextPage?: boolean;
+      hasPreviousPage?: boolean;
+      items: components['schemas']['InventoryMovementItemDto'][];
+      /** Format: int32 */
+      pageNumber: number | string;
+      /** Format: int32 */
+      pageSize: number | string;
+      /** Format: int32 */
+      totalCount: number | string;
+      /** Format: int32 */
+      totalPages?: number | string;
+    };
+    PagedResultOfInventoryStockItemDto: {
+      hasNextPage?: boolean;
+      hasPreviousPage?: boolean;
+      items: components['schemas']['InventoryStockItemDto'][];
       /** Format: int32 */
       pageNumber: number | string;
       /** Format: int32 */
@@ -6893,8 +7175,6 @@ export interface components {
       /** Format: double */
       priceAmount: number | string;
       sku: string;
-      /** Format: int32 */
-      stockQuantity: number | string;
       /** Format: date-time */
       updatedAtUtc: null | string;
     };
@@ -7184,6 +7464,10 @@ export interface components {
       categoryId: string;
       description?: null | string;
       name: string;
+    };
+    UpdateStockMinThresholdRequest: {
+      /** Format: double */
+      minStockThreshold: number | string;
     };
     UpdateSupplierRequest: {
       city: string;

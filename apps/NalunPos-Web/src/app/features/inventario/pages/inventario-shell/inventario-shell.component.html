@@ -26,7 +26,7 @@
               : 'px-4 py-2 rounded-xl text-xs font-semibold text-[#605596] hover:text-[#161B2D] hover:bg-white/80 transition-all duration-200 cursor-pointer'
           "
         >
-          📦 Stock Actual
+          📦 Existencias
         </button>
         <button
           id="tab-kardex"
@@ -38,7 +38,7 @@
               : 'px-4 py-2 rounded-xl text-xs font-semibold text-[#283FA7] hover:text-[#161B2D] hover:bg-white/80 transition-all duration-200 cursor-pointer'
           "
         >
-          📋 Kardex
+          📋 Movimientos
         </button>
         <button
           id="tab-ajustes"
@@ -79,6 +79,7 @@
               (change)="onSelectWarehouse($event)"
               class="appearance-none pl-3 pr-8 py-1.5 rounded-xl border border-[#DEDAF4] bg-white text-xs font-mono font-semibold text-[#161B2D] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#687FE5]/40 focus:border-[#687FE5] transition shadow-xs min-w-[160px]"
             >
+              <option value="">Todos los almacenes</option>
               @for (wh of warehouses(); track wh.id) {
                 <option [value]="wh.id">{{ wh.name }} {{ wh.isDefault ? '(Principal)' : '' }}</option>
               }

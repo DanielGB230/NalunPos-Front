@@ -1,11 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import type { Observable } from 'rxjs';
-import { APP_CONFIG } from '@nalunpos/shared/data-access';
+import { APP_CONFIG } from '../config/app-config.token';
 import type {
   CreateStockAdjustmentRequest,
   StockAdjustment,
-} from '../models/stock-adjustment.interface';
+} from '../models/stock-adjustment.model';
 
 @Injectable({
   providedIn: 'root',

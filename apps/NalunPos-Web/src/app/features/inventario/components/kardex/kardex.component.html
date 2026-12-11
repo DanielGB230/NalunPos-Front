@@ -1,313 +1,177 @@
-<!-- KardexComponent — NalunPos-Web -->
-<!-- Historial de movimientos de inventario (Kardex) con filtros y paginación -->
-
-<!-- Cabecera del Kardex -->
-<div class="flex items-center justify-between mb-4">
+<div class="mb-4 flex items-center justify-between">
   <div>
-    <h2 class="text-sm font-bold text-[#161B2D] font-mono">📋 Kardex de Movimientos</h2>
-    <p class="text-[11px] text-[#605596]">Trazabilidad completa de entradas, salidas, ajustes y traspasos.</p>
+    <h2 class="font-mono text-sm font-bold text-[#161B2D]">Kardex general</h2>
+    <p class="text-[11px] text-[#605596]">Trazabilidad de movimientos con filtros y paginación en servidor.</p>
   </div>
   <button
     type="button"
     (click)="loadMovements()"
-    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#605596] border border-[#DEDAF4] bg-white hover:bg-[#F0EDFB] hover:text-[#161B2D] transition cursor-pointer"
+    class="rounded-xl border border-[#DEDAF4] bg-white px-3 py-1.5 text-xs font-semibold text-[#605596] transition hover:bg-[#F0EDFB]"
   >
-    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-      <path
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-      />
-    </svg>
     Actualizar
   </button>
 </div>
 
-<!-- Filtros rápidos -->
-<lib-quick-filter-bar
-  [tabs]="filterTabs()"
-  [activeFilter]="movTypeFilter()"
-  [searchValue]="searchTerm()"
-  searchPlaceholder="Buscar por referencia o notas..."
-  [showAdvancedFilters]="false"
-  [activeFilterCount]="0"
-  (filterChange)="onFilterChange($event)"
-  (searchChange)="onSearchChange($event)"
-/>
+<section class="mb-4 rounded-3xl border border-[#DEDAF4] bg-white/70 p-4" aria-label="Filtros del Kardex">
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+    <label class="text-[11px] font-bold uppercase tracking-wider text-[#605596]">
+      Producto
+      <select
+        class="mt-1.5 w-full rounded-xl border border-[#DEDAF4] bg-white px-3 py-2 font-mono text-xs normal-case text-[#161B2D]"
+        [value]="productId()"
+        (change)="onProductChange($event)"
+      >
+        <option value="">Todos los productos</option>
+        @for (product of products(); track product.id) {
+          <option [value]="product.id">{{ product.name }} · {{ product.sku }}</option>
+        }
+      </select>
+    </label>
 
-<!-- Loading Skeleton -->
-@if (isLoading()) {
-  <div class="rounded-3xl glass-card border border-white overflow-hidden shadow-glass mt-4">
-    <div class="overflow-x-auto custom-scrollbar">
-      <table class="w-full text-left border-collapse">
+    <label class="text-[11px] font-bold uppercase tracking-wider text-[#605596]">
+      Tipo de movimiento
+      <select
+        class="mt-1.5 w-full rounded-xl border border-[#DEDAF4] bg-white px-3 py-2 font-mono text-xs normal-case text-[#161B2D]"
+        [value]="movementType()"
+        (change)="onMovementTypeChange($event)"
+      >
+        <option value="">Todos los tipos</option>
+        @for (option of movementTypeOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="text-[11px] font-bold uppercase tracking-wider text-[#605596]">
+      Desde
+      <input
+        type="date"
+        class="mt-1.5 w-full rounded-xl border border-[#DEDAF4] bg-white px-3 py-2 font-mono text-xs normal-case text-[#161B2D]"
+        [value]="createdFromLocal()"
+        (change)="onCreatedFromChange($event)"
+      />
+    </label>
+
+    <label class="text-[11px] font-bold uppercase tracking-wider text-[#605596]">
+      Hasta
+      <input
+        type="date"
+        class="mt-1.5 w-full rounded-xl border border-[#DEDAF4] bg-white px-3 py-2 font-mono text-xs normal-case text-[#161B2D]"
+        [value]="createdToLocal()"
+        (change)="onCreatedToChange($event)"
+      />
+    </label>
+
+    <div class="flex items-end">
+      <button
+        type="button"
+        class="w-full rounded-xl border border-[#DEDAF4] bg-white px-3 py-2 text-xs font-semibold text-[#605596] transition hover:bg-[#F0EDFB]"
+        (click)="clearFilters()"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+  </div>
+  <p class="mt-3 text-[10px] text-[#605596]">
+    El día local se convierte a UTC: desde inclusivo; hasta exclusivo al inicio del día siguiente.
+  </p>
+</section>
+
+@if (errorMessage()) {
+  <div class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
+    {{ errorMessage() }}
+  </div>
+}
+
+<div class="overflow-hidden rounded-3xl border border-white glass-card shadow-glass">
+  @if (isLoading()) {
+    <div class="space-y-4 p-6" aria-label="Cargando movimientos">
+      @for (skeleton of [1, 2, 3]; track skeleton) {
+        <div class="h-14 animate-pulse rounded-2xl bg-[#DEDAF4]/60"></div>
+      }
+    </div>
+  } @else {
+    <div class="custom-scrollbar overflow-x-auto" tabindex="0" role="region" aria-labelledby="kardex-table-caption">
+      <table class="w-full min-w-[1100px] border-collapse text-left">
+        <caption id="kardex-table-caption" class="sr-only">
+          Movimientos generales del Kardex de inventario
+        </caption>
         <thead>
           <tr
-            class="border-b border-purple-soft bg-white/50 text-[11px] font-bold uppercase tracking-wider text-[#605596] font-mono"
+            class="border-b border-[#DEDAF4] bg-white/50 font-mono text-[11px] uppercase tracking-wider text-[#605596]"
           >
-            <th class="py-4 px-5">Fecha / Hora</th>
-            <th class="py-4 px-5 font-mono">Tipo Movimiento</th>
-            <th class="py-4 px-5 font-mono">Producto</th>
-            <th class="py-4 px-5 font-mono text-center">Cantidad</th>
-            <th class="py-4 px-5 font-mono">Referencia</th>
-            <th class="py-4 px-5 font-mono">Notas</th>
+            <th class="px-5 py-4 font-semibold">Fecha / hora</th>
+            <th class="px-4 py-4 font-semibold">Tipo</th>
+            <th class="px-4 py-4 font-semibold">Producto</th>
+            <th class="px-4 py-4 font-semibold">Almacén</th>
+            <th class="px-4 py-4 text-center font-semibold">Cantidad</th>
+            <th class="px-4 py-4 font-semibold">Referencia</th>
+            <th class="px-5 py-4 font-semibold">Notas</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-purple-soft/60 text-sm">
-          <tr class="glass-row">
-            <td class="py-3.5 px-5">
-              <div class="space-y-1">
-                <div
-                  class="w-24 h-3.5 rounded-md bg-linear-to-r from-[#DEDAF4]/60 via-white/80 to-[#DEDAF4]/60 animate-pulse"
-                ></div>
-                <div class="w-16 h-3 rounded-md bg-purple-soft/50 animate-pulse"></div>
-              </div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div
-                class="w-28 h-6 rounded-lg bg-linear-to-r from-[#DBE6FB]/80 via-white/80 to-[#DBE6FB]/80 animate-pulse"
-              ></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-32 h-4 rounded-md bg-purple-soft/60 animate-pulse"></div>
-            </td>
-            <td class="py-3.5 px-5 text-center">
-              <div
-                class="w-16 h-4 mx-auto rounded-md bg-linear-to-r from-[#DEDAF4]/60 via-white/80 to-[#DEDAF4]/60 animate-pulse"
-              ></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-24 h-5 rounded-lg bg-purple-soft/50 animate-pulse"></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-36 h-3.5 rounded-md bg-purple-soft/60 animate-pulse"></div>
-            </td>
-          </tr>
-          <tr class="glass-row">
-            <td class="py-3.5 px-5">
-              <div class="space-y-1">
-                <div
-                  class="w-24 h-3.5 rounded-md bg-linear-to-r from-[#DEDAF4]/60 via-white/80 to-[#DEDAF4]/60 animate-pulse"
-                ></div>
-                <div class="w-16 h-3 rounded-md bg-purple-soft/50 animate-pulse"></div>
-              </div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div
-                class="w-32 h-6 rounded-lg bg-linear-to-r from-[#EEF5FE] via-white/80 to-[#EEF5FE] border border-white/80 animate-pulse shadow-xs"
-              ></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-36 h-4 rounded-md bg-purple-soft/60 animate-pulse"></div>
-            </td>
-            <td class="py-3.5 px-5 text-center">
-              <div
-                class="w-16 h-4 mx-auto rounded-md bg-linear-to-r from-[#DEDAF4]/60 via-white/80 to-[#DEDAF4]/60 animate-pulse"
-              ></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-28 h-5 rounded-lg bg-purple-soft/50 animate-pulse"></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-40 h-3.5 rounded-md bg-purple-soft/60 animate-pulse"></div>
-            </td>
-          </tr>
-          <tr class="glass-row">
-            <td class="py-3.5 px-5">
-              <div class="space-y-1">
-                <div
-                  class="w-24 h-3.5 rounded-md bg-linear-to-r from-[#DEDAF4]/60 via-white/80 to-[#DEDAF4]/60 animate-pulse"
-                ></div>
-                <div class="w-16 h-3 rounded-md bg-purple-soft/50 animate-pulse"></div>
-              </div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div
-                class="w-28 h-6 rounded-lg bg-linear-to-r from-[#FCE7F0]/80 via-[#DEDAF4]/60 to-[#EEF3FE]/80 border border-white/80 animate-pulse shadow-xs"
-              ></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-28 h-4 rounded-md bg-purple-soft/60 animate-pulse"></div>
-            </td>
-            <td class="py-3.5 px-5 text-center">
-              <div
-                class="w-16 h-4 mx-auto rounded-md bg-linear-to-r from-[#DEDAF4]/60 via-white/80 to-[#DEDAF4]/60 animate-pulse"
-              ></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-24 h-5 rounded-lg bg-purple-soft/50 animate-pulse"></div>
-            </td>
-            <td class="py-3.5 px-5">
-              <div class="w-32 h-3.5 rounded-md bg-purple-soft/60 animate-pulse"></div>
-            </td>
-          </tr>
+        <tbody class="divide-y divide-[#DEDAF4]/60 text-sm">
+          @for (movement of movements(); track movement.id) {
+            <tr class="glass-row">
+              <th scope="row" class="px-5 py-3.5 font-normal">
+                <div class="whitespace-nowrap font-mono text-xs font-semibold text-[#161B2D]">
+                  {{ movement.occurredAtUtc | appDate: 'dd/MM/yyyy' }}
+                </div>
+                <div class="font-mono text-[10px] text-[#605596]">
+                  {{ movement.occurredAtUtc | appDate: 'HH:mm:ss' }}
+                </div>
+              </th>
+              <td class="px-4 py-3.5">
+                <span
+                  [class]="
+                    'inline-flex whitespace-nowrap rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold ' +
+                    getMovementBadgeClass(movement)
+                  "
+                >
+                  {{ getMovementLabel(movement.movementType) }}
+                </span>
+              </td>
+              <td class="px-4 py-3.5">
+                <div class="font-mono text-xs font-semibold text-[#161B2D]">{{ movement.productName }}</div>
+                <div class="mt-0.5 font-mono text-[10px] text-[#605596]">{{ movement.sku }}</div>
+              </td>
+              <td class="px-4 py-3.5 font-mono text-xs text-[#605596]">{{ movement.warehouseName }}</td>
+              <td class="px-4 py-3.5 text-center font-mono text-sm font-bold text-[#161B2D]">
+                {{ getQuantityPrefix(movement) }}{{ movement.quantity }}
+              </td>
+              <td class="px-4 py-3.5 font-mono text-[11px] text-[#605596]">
+                {{ movement.referenceId || '—' }}
+              </td>
+              <td class="max-w-[220px] px-5 py-3.5 text-xs text-[#605596]">
+                <span class="block truncate" [title]="movement.notes || ''">{{ movement.notes || '—' }}</span>
+              </td>
+            </tr>
+          }
         </tbody>
       </table>
     </div>
-  </div>
-} @else {
-  <!-- Tabla del Kardex con Carga Diferida (@defer) -->
-  @defer (on viewport) {
-    <div class="rounded-3xl glass-card border border-white overflow-hidden shadow-glass mt-4">
-      <div class="overflow-x-auto custom-scrollbar">
-        <table mat-table [dataSource]="filteredMovements()" class="w-full min-w-[850px] text-left border-collapse">
-          <!-- Fecha Column -->
-          <ng-container matColumnDef="fecha">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              class="border-b border-[#DEDAF4] bg-white/50 py-4 px-5 text-[11px] font-semibold uppercase tracking-wider text-[#605596] font-mono whitespace-nowrap"
-            >
-              Fecha / Hora
-            </th>
-            <td mat-cell *matCellDef="let mov" class="py-3.5 px-5 border-b border-[#DEDAF4]/60">
-              <div class="font-mono text-xs font-semibold text-[#161B2D]">
-                {{ mov.createdAtUtc | appDate: 'dd/MM/yyyy' }}
-              </div>
-              <div class="font-mono text-[10px] text-[#605596]">{{ mov.createdAtUtc | appDate: 'HH:mm:ss' }}</div>
-            </td>
-          </ng-container>
 
-          <!-- Tipo Column -->
-          <ng-container matColumnDef="tipo">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              class="border-b border-[#DEDAF4] bg-white/50 py-4 px-5 text-[11px] font-semibold uppercase tracking-wider text-[#605596] font-mono"
-            >
-              Tipo Movimiento
-            </th>
-            <td mat-cell *matCellDef="let mov" class="py-3.5 px-5 border-b border-[#DEDAF4]/60">
-              <span
-                [class]="
-                  'inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border shadow-xs whitespace-nowrap ' +
-                  getMovementStyle(mov.movementType).bg +
-                  ' ' +
-                  getMovementStyle(mov.movementType).color +
-                  ' ' +
-                  getMovementStyle(mov.movementType).border
-                "
-              >
-                {{ getMovementLabel(mov.movementType) }}
-              </span>
-            </td>
-          </ng-container>
-
-          <!-- Producto Column -->
-          <ng-container matColumnDef="producto">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              class="border-b border-[#DEDAF4] bg-white/50 py-4 px-5 text-[11px] font-semibold uppercase tracking-wider text-[#605596] font-mono"
-            >
-              Producto
-            </th>
-            <td mat-cell *matCellDef="let mov" class="py-3.5 px-5 border-b border-[#DEDAF4]/60">
-              <span class="font-mono text-xs font-semibold text-[#161B2D]">{{ mov.productId.substring(0, 8) }}...</span>
-            </td>
-          </ng-container>
-
-          <!-- Cantidad Column -->
-          <ng-container matColumnDef="cantidad">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              class="border-b border-[#DEDAF4] bg-white/50 py-4 px-5 text-[11px] font-semibold uppercase tracking-wider text-[#605596] font-mono text-center"
-            >
-              Cantidad
-            </th>
-            <td mat-cell *matCellDef="let mov" class="py-3.5 px-5 border-b border-[#DEDAF4]/60 text-center">
-              <span [class]="'font-mono text-sm font-bold ' + getMovementStyle(mov.movementType).color">
-                {{ getQuantitySign(mov.movementType) }}{{ mov.quantity }}
-              </span>
-            </td>
-          </ng-container>
-
-          <!-- Referencia Column -->
-          <ng-container matColumnDef="referencia">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              class="border-b border-[#DEDAF4] bg-white/50 py-4 px-5 text-[11px] font-semibold uppercase tracking-wider text-[#605596] font-mono"
-            >
-              Referencia
-            </th>
-            <td mat-cell *matCellDef="let mov" class="py-3.5 px-5 border-b border-[#DEDAF4]/60">
-              @if (mov.referenceId) {
-                <span
-                  class="font-mono text-[11px] text-[#605596] border border-[#DEDAF4] bg-white px-2 py-0.5 rounded-lg"
-                  >{{ mov.referenceId.substring(0, 8) }}...</span
-                >
-              } @else {
-                <span class="text-[#ACA0E7] font-mono text-[11px]">—</span>
-              }
-            </td>
-          </ng-container>
-
-          <!-- Notas Column -->
-          <ng-container matColumnDef="notas">
-            <th
-              mat-header-cell
-              *matHeaderCellDef
-              class="border-b border-[#DEDAF4] bg-white/50 py-4 px-5 text-[11px] font-semibold uppercase tracking-wider text-[#605596] font-mono"
-            >
-              Notas
-            </th>
-            <td mat-cell *matCellDef="let mov" class="py-3.5 px-5 border-b border-[#DEDAF4]/60">
-              <span class="text-xs text-[#605596] font-normal max-w-[180px] truncate block">{{
-                mov.notes || '—'
-              }}</span>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns" class="glass-row group"></tr>
-        </table>
+    @if (movements().length === 0 && !errorMessage()) {
+      <div class="px-6 py-12 text-center text-[#605596]">
+        <p class="text-sm font-bold text-[#161B2D]">Sin movimientos</p>
+        <p class="mt-1 text-xs">No hay movimientos que coincidan con los filtros seleccionados.</p>
       </div>
+    }
 
-      <!-- Empty State -->
-      @if (filteredMovements().length === 0) {
-        <div class="py-12 text-center text-[#605596]">
-          <svg
-            class="mx-auto h-12 w-12 text-[#ACA0E7] mb-3"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="1.5"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-            />
-          </svg>
-          <p class="text-sm font-bold text-[#161B2D]">Sin movimientos registrados</p>
-          <p class="text-xs text-[#605596] mt-1">No hay movimientos en el período seleccionado.</p>
-        </div>
-      }
-
-      <!-- Paginador -->
-      <div
-        class="px-5 py-4 border-t border-[#DEDAF4] bg-white/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#605596] font-medium"
-      >
-        <span
-          >Mostrando <b class="text-[#161B2D] font-mono">{{ filteredMovements().length }}</b> de
-          <b class="text-[#161B2D] font-mono">{{ totalCount() }}</b> movimientos</span
-        >
-        <mat-paginator
-          [length]="totalCount()"
-          [pageSize]="pageSize()"
-          [pageIndex]="pageIndex()"
-          [pageSizeOptions]="[10, 20, 50, 100]"
-          (page)="onPageChange($event)"
-          class="bg-transparent text-[#161B2D]"
-        ></mat-paginator>
-      </div>
-    </div>
-  } @placeholder {
     <div
-      class="rounded-3xl glass-card border border-white/60 p-12 text-center text-xs text-[#605596] font-mono animate-pulse mt-4"
+      class="flex flex-col items-center justify-between gap-4 border-t border-[#DEDAF4] bg-white/40 px-5 py-4 text-xs font-medium text-[#605596] sm:flex-row"
     >
-      ⚡ Cargando trazabilidad del Kardex en viewport...
+      <span>
+        Mostrando <b class="font-mono text-[#161B2D]">{{ movements().length }}</b> de
+        <b class="font-mono text-[#161B2D]">{{ totalCount() ?? '—' }}</b> movimientos
+      </span>
+      <mat-paginator
+        [length]="totalCount() ?? 0"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        (page)="onPageChange($event)"
+        class="bg-transparent text-[#161B2D]"
+      />
     </div>
   }
-}
+</div>

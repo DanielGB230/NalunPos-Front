@@ -9,12 +9,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormField, form, required, min, max } from '@angular/forms/signals';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import type { AppError, Warehouse } from '@nalunpos/shared/data-access';
+import {
+  StockAdjustmentApiService,
+  type CreateStockAdjustmentRequest,
+  type StockAdjustmentReason,
+} from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
-import type {
-  CreateStockAdjustmentRequest,
-  StockAdjustmentReason,
-} from '../../models/stock-adjustment.interface';
-import { StockAdjustmentApiService } from '../../data-access/stock-adjustment-api.service';
 
 export interface AdjustmentDialogData {
   warehouseId: string;

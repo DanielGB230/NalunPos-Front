@@ -14,7 +14,7 @@ import {
   MetricsBentoGridComponent,
   NotificationService,
 } from '@nalunpos/shared/ui';
-import { type Warehouse, WarehouseApiService } from '@nalunpos/shared/data-access';
+import { type AppError, type Warehouse, WarehouseApiService } from '@nalunpos/shared/data-access';
 import { StockListComponent } from '../../components/stock-list/stock-list.component';
 import { KardexComponent } from '../../components/kardex/kardex.component';
 
@@ -43,15 +43,18 @@ export class InventarioShellComponent implements OnInit {
   protected readonly warehouses = signal<Warehouse[]>([]);
   protected readonly selectedWarehouseId = signal<string | null>(null);
   protected readonly isLoadingWarehouses = signal(false);
+  protected readonly warehousesLoadFailed = signal(false);
   protected readonly refreshTick = signal(0); // bump para forzar reload en hijos
 
   // ── Lógica condicional: Traspasos oculto si sólo hay 1 almacén ──
   protected readonly canTransfer = computed(() => this.warehouses().length > 1);
 
   // ── Métricas derivadas ──
-  protected readonly totalWarehouses = computed(() => this.warehouses().length);
-  protected readonly activeWarehouses = computed(
-    () => this.warehouses().filter((w) => w.isActive).length,
+  protected readonly totalWarehouses = computed(() =>
+    this.warehousesLoadFailed() ? null : this.warehouses().length,
+  );
+  protected readonly activeWarehouses = computed(() =>
+    this.warehousesLoadFailed() ? null : this.warehouses().filter((w) => w.isActive).length,
   );
 
   // ── Hero Config ──
@@ -72,40 +75,32 @@ export class InventarioShellComponent implements OnInit {
   protected readonly metricsCards = computed<MetricCardConfig[]>(() => [
     {
       label: 'Almacenes Activos',
-      value: this.activeWarehouses(),
+      value: this.activeWarehouses() ?? '—',
       badge: 'Operativos',
       badgeHasArrow: true,
-      topIndicator: this.totalWarehouses(),
+      topIndicator: this.totalWarehouses() ?? '—',
       progressPercent:
-        this.totalWarehouses() > 0
-          ? Math.round((this.activeWarehouses() / this.totalWarehouses()) * 100)
+        (this.totalWarehouses() ?? 0) > 0
+          ? Math.round(((this.activeWarehouses() ?? 0) / (this.totalWarehouses() ?? 1)) * 100)
           : 0,
       colorVariant: 'purple',
     },
     {
       label: 'Total Almacenes',
-      value: this.totalWarehouses(),
+      value: this.totalWarehouses() ?? '—',
       badge: 'Configurados',
-      topIndicator: '⬡',
+      topIndicator: this.totalWarehouses() === null ? '—' : '⬡',
       progressPercent: 100,
       colorVariant: 'blue',
     },
     {
       label: 'Multi-Almacén',
-      value: this.canTransfer() ? 'Activo' : 'Simple',
+      value: this.warehousesLoadFailed() ? '—' : this.canTransfer() ? 'Activo' : 'Simple',
       badge: this.canTransfer() ? 'Traspasos ON' : 'Un almacén',
-      topIndicator: this.canTransfer() ? '✓' : '—',
-      topIndicatorIsCheck: this.canTransfer(),
-      progressPercent: this.canTransfer() ? 100 : 30,
+      topIndicator: this.warehousesLoadFailed() || !this.canTransfer() ? '—' : '✓',
+      topIndicatorIsCheck: !this.warehousesLoadFailed() && this.canTransfer(),
+      progressPercent: this.warehousesLoadFailed() ? 0 : this.canTransfer() ? 100 : 30,
       colorVariant: this.canTransfer() ? 'cobalt' : 'orchid',
-    },
-    {
-      label: 'Trazabilidad',
-      value: '100%',
-      badge: 'Kardex Activo',
-      topIndicator: '%',
-      progressPercent: 100,
-      colorVariant: 'cobalt',
     },
   ]);
 
@@ -115,6 +110,7 @@ export class InventarioShellComponent implements OnInit {
 
   private loadWarehouses(): void {
     this.isLoadingWarehouses.set(true);
+    this.warehousesLoadFailed.set(false);
     this.warehouseApi.getWarehouses().subscribe({
       next: (wh) => {
         this.warehouses.set(wh);
@@ -122,9 +118,13 @@ export class InventarioShellComponent implements OnInit {
         if (defaultWh) this.selectedWarehouseId.set(defaultWh.id);
         this.isLoadingWarehouses.set(false);
       },
-      error: () => {
+      error: (error: AppError) => {
         this.isLoadingWarehouses.set(false);
-        this.notification.error('No se pudieron cargar los almacenes.', 'Error de conexión');
+        this.warehousesLoadFailed.set(true);
+        this.notification.error(
+          error.message || 'No se pudieron cargar los almacenes.',
+          'Error de conexión',
+        );
       },
     });
   }
@@ -135,7 +135,7 @@ export class InventarioShellComponent implements OnInit {
 
   protected onSelectWarehouse(event: Event): void {
     const id = (event.target as HTMLSelectElement).value;
-    this.selectedWarehouseId.set(id);
+    this.selectedWarehouseId.set(id || null);
     this.refreshTick.update((v) => v + 1);
   }
 
