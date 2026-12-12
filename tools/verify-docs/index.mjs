@@ -12,6 +12,7 @@ import * as skillFrontmatterRule from './rules/skill-frontmatter.rule.mjs';
 import * as skillAdrDisclaimerRule from './rules/skill-adr-disclaimer.rule.mjs';
 import * as referencedRepoPathsRule from './rules/referenced-repo-paths.rule.mjs';
 import * as nxTagsConsistencyRule from './rules/nx-tags-consistency.rule.mjs';
+import * as noLegacyFormsRule from './rules/no-legacy-forms.rule.mjs';
 
 export const RULES = [
   brokenLinksRule,
@@ -23,6 +24,7 @@ export const RULES = [
   skillAdrDisclaimerRule,
   referencedRepoPathsRule,
   nxTagsConsistencyRule,
+  noLegacyFormsRule,
 ];
 
 /**
@@ -90,7 +92,7 @@ if (
     process.exit(1);
   }
 
-  console.log('\n✓ VERIFICACIÓN EXITOSA: La documentación cumple con las 9 reglas de integridad.');
+  console.log('\n✓ VERIFICACIÓN EXITOSA: La documentación cumple con las 10 reglas de integridad.');
   console.log('=============================================================================');
   process.exit(0);
 }

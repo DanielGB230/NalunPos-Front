@@ -81,7 +81,7 @@ Herramienta Node nativa ([`tools/verify-csp.mjs`](./tools/verify-csp.mjs)) que v
 # Ejecutar suite de pruebas unitarias de herramientas de verificación (node:test nativo)
 npm run test:tools
 
-# Auditar integridad documental y cumplimiento de las 9 reglas de documentación
+# Auditar integridad documental y cumplimiento de las 10 reglas de verificación
 npm run verify:docs
 ```
 

@@ -1,5 +1,5 @@
 // =============================================================================
-// tools/verify-docs/verify-docs.spec.mjs — Pruebas unitarias de las 9 reglas
+// tools/verify-docs/verify-docs.spec.mjs — Pruebas unitarias de las 10 reglas
 // Runner nativo: node:test y node:assert/strict (sin dependencias externas)
 // =============================================================================
 
@@ -19,6 +19,7 @@ import * as skillFrontmatterRule from './rules/skill-frontmatter.rule.mjs';
 import * as skillAdrDisclaimerRule from './rules/skill-adr-disclaimer.rule.mjs';
 import * as referencedRepoPathsRule from './rules/referenced-repo-paths.rule.mjs';
 import * as nxTagsConsistencyRule from './rules/nx-tags-consistency.rule.mjs';
+import * as noLegacyFormsRule from './rules/no-legacy-forms.rule.mjs';
 import { runVerifyDocs } from './index.mjs';
 
 /**
@@ -596,9 +597,57 @@ Cita sin disclaimer el ADR 0008 de base de datos.
     });
   });
 
+  // ── Regla j): no-legacy-forms ─────────────────────────────────────────────
+  describe('Regla j) no-legacy-forms', () => {
+    test('Positivo: pasa cuando ningún componente usa (ngSubmit) ni FormsModule', () => {
+      const dir = createValidFixture();
+      try {
+        const sources = loadRepoSources(dir);
+        const findings = noLegacyFormsRule.check(sources);
+        assert.equal(findings.length, 0);
+      } finally {
+        cleanupFixture(dir);
+      }
+    });
+
+    test('Negativo: detecta (ngSubmit) en una plantilla', () => {
+      const dir = createValidFixture();
+      try {
+        fs.writeFileSync(
+          path.join(dir, 'apps', 'NalunPos-Web', 'legacy-form.component.html'),
+          '<form (ngSubmit)="save()"></form>\n',
+        );
+        const sources = loadRepoSources(dir);
+        const findings = noLegacyFormsRule.check(sources);
+        assert.ok(findings.length > 0);
+        assert.equal(findings[0].rule, noLegacyFormsRule.ID);
+        assert.match(findings[0].message, /\(ngSubmit\)/);
+      } finally {
+        cleanupFixture(dir);
+      }
+    });
+
+    test('Negativo: detecta import de FormsModule en un componente', () => {
+      const dir = createValidFixture();
+      try {
+        fs.writeFileSync(
+          path.join(dir, 'apps', 'NalunPos-Web', 'legacy-form.component.ts'),
+          "import { FormsModule } from '@angular/forms';\n",
+        );
+        const sources = loadRepoSources(dir);
+        const findings = noLegacyFormsRule.check(sources);
+        assert.ok(findings.length > 0);
+        assert.equal(findings[0].rule, noLegacyFormsRule.ID);
+        assert.match(findings[0].message, /FormsModule/);
+      } finally {
+        cleanupFixture(dir);
+      }
+    });
+  });
+
   // ── Verificación Integrada (Runner runVerifyDocs) ──────────────────────────
   describe('Ejecutor Integrado (runVerifyDocs)', () => {
-    test('Ejecuta las 9 reglas completas y retorna éxito sobre fixture limpio', () => {
+    test('Ejecuta las 10 reglas completas y retorna éxito sobre fixture limpio', () => {
       const dir = createValidFixture();
       try {
         const result = runVerifyDocs(dir);

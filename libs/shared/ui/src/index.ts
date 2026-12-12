@@ -20,6 +20,9 @@ export * from './quick-filter-bar/quick-filter-bar.component';
 export * from './advanced-filter-drawer/advanced-filter-drawer.model';
 export * from './advanced-filter-drawer/advanced-filter-drawer.component';
 
+// ── Shell Compartido de Formularios Modales ──
+export * from './form-dialog/form-dialog.component';
+
 // ── Modal Global de Confirmación ──
 export * from './confirmation-dialog/confirmation-dialog.model';
 export * from './confirmation-dialog/confirmation-dialog.component';

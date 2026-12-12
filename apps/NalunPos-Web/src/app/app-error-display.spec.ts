@@ -66,19 +66,19 @@ describe('CategoryFormComponent · AppError.message', () => {
     };
   });
 
-  it('muestra error.message al crear una categoría', () => {
+  it('muestra error.message al crear una categoría', async () => {
     const component = create();
-    component['name'].set('Nueva');
-    component['onSubmit']();
+    component['formModel'].set({ name: 'Nueva', description: '' });
+    await component['onSubmit']();
     expect(notification.error).toHaveBeenCalledWith(appError.message, 'Error');
   });
 
-  it('muestra error.message al actualizar una categoría', () => {
+  it('muestra error.message al actualizar una categoría', async () => {
     const component = create({
       category: { id: 'c1', name: 'Vieja', description: '', isActive: true, createdAtUtc: '' },
     });
-    component['name'].set('Renombrada');
-    component['onSubmit']();
+    component['formModel'].set({ name: 'Renombrada', description: '' });
+    await component['onSubmit']();
     expect(notification.error).toHaveBeenCalledWith(appError.message, 'Error');
   });
 });

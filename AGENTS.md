@@ -299,7 +299,7 @@ El repositorio cuenta con skills de agentes estructurados en `.agents/skills/` q
 | Contenido           | `SKILL.md` más 210 guías en 17 categorías (`ui-components`, `ui-behaviors`, `css`, `forms`, `html`, `js`, `performance`, `accessibility`, `security`, `visual-design`, …) |
 | Invocación          | `npx -y modern-web-guidance@latest search "<consulta>"` y `npx -y modern-web-guidance@latest retrieve "<id>"`                                                             |
 | Requisito operativo | Salida a red para resolver el paquete; sin red, `npx --offline`. Nunca se declara en `package.json`                                                                       |
-| Cobertura de CI     | Ninguna: las 9 reglas de `verify:docs` solo escanean el repositorio, por lo que este skill no está versionado ni validado por CI                                          |
+| Cobertura de CI     | Ninguna: las 10 reglas de `verify:docs` solo escanean el repositorio, por lo que este skill no está versionado ni validado por CI                                         |
 
 **Motivo de no vendorizar:** las 210 guías son contenido de terceros en inglés. Al copiarlas dentro de `.agents/skills/` quedan sujetas a las reglas documentales del monorepo y generan hallazgos ajenos al proyecto (se comprobó un falso positivo de `obsolete-terms` en `guides/forms/brand-consistent-forms.md`). Versionarlas exigiría editar contenido ajeno o relajar reglas de CI; ambas opciones se rechazan.
 

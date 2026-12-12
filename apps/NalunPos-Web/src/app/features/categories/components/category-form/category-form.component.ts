@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormField, form, minLength, required, submit } from '@angular/forms/signals';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type {
   AppError,
   CategoryDto,
@@ -7,16 +8,21 @@ import type {
   UpdateCategoryRequest,
 } from '@nalunpos/shared/data-access';
 import { CategoryApiService } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 
 export interface CategoryDialogData {
   category?: CategoryDto;
 }
 
+interface CategoryFormModel {
+  name: string;
+  description: string;
+}
+
 @Component({
   selector: 'app-category-form',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [FormField, FormDialogComponent],
   templateUrl: './category-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,82 +32,77 @@ export class CategoryFormComponent {
   private readonly dialogRef = inject(MatDialogRef<CategoryFormComponent>);
   public readonly data = inject<CategoryDialogData>(MAT_DIALOG_DATA, { optional: true });
 
-  protected readonly isEditing = signal(!!this.data?.category);
+  protected readonly isEditing = computed(() => !!this.data?.category);
   protected readonly isSaving = signal(false);
 
-  // ── Signals de Estado Formulario (Zero ReactiveFormsModule) ──
-  protected readonly name = signal(this.data?.category?.name ?? '');
-  protected readonly description = signal(this.data?.category?.description ?? '');
+  // ── Signal Form (cero ReactiveFormsModule / FormsModule) ──
+  protected readonly formModel = signal<CategoryFormModel>({
+    name: this.data?.category?.name ?? '',
+    description: this.data?.category?.description ?? '',
+  });
 
-  protected onNameInput(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.name.set(target.value);
-  }
+  protected readonly categoryForm = form(this.formModel, (fields) => {
+    required(fields.name);
+    minLength(fields.name, 2);
+  });
 
-  protected onDescriptionInput(event: Event): void {
-    const target = event.target as HTMLTextAreaElement;
-    this.description.set(target.value);
-  }
+  protected readonly nameField = this.categoryForm.name;
+  protected readonly descriptionField = this.categoryForm.description;
 
-  protected onSubmit(): void {
+  protected async onSubmit(): Promise<void> {
     if (this.isSaving()) return;
 
-    if (!this.name().trim()) {
-      this.notification.warning(
-        'Por favor ingrese un nombre de categoría válido.',
-        'Formulario Incompleto',
-      );
-      return;
-    }
+    await submit(this.categoryForm, {
+      action: async () => {
+        const model = this.formModel();
+        const formValue = {
+          name: model.name.trim(),
+          description: model.description.trim() || null,
+        };
 
-    if (this.name().trim().length < 2) {
-      this.notification.warning(
-        'El nombre de la categoría debe tener al menos 2 caracteres.',
-        'Nombre Inválido',
-      );
-      return;
-    }
+        this.isSaving.set(true);
 
-    this.isSaving.set(true);
-
-    const formValue = {
-      name: this.name().trim(),
-      description: this.description().trim() || null,
-    };
-
-    if (this.isEditing() && this.data?.category) {
-      const updateReq: UpdateCategoryRequest = { ...formValue };
-      this.categoryApi.updateCategory(this.data.category.id, updateReq).subscribe({
-        next: () => {
-          this.isSaving.set(false);
-          this.notification.success(
-            `La categoría "${formValue.name}" se actualizó correctamente.`,
-            'Éxito',
-          );
-          this.dialogRef.close(true);
-        },
-        error: (error: AppError) => {
-          this.isSaving.set(false);
-          this.notification.error(error.message, 'Error');
-        },
-      });
-    } else {
-      const createReq: CreateCategoryRequest = { ...formValue };
-      this.categoryApi.createCategory(createReq).subscribe({
-        next: () => {
-          this.isSaving.set(false);
-          this.notification.success(
-            `La categoría "${formValue.name}" fue creada exitosamente.`,
-            'Éxito',
-          );
-          this.dialogRef.close(true);
-        },
-        error: (error: AppError) => {
-          this.isSaving.set(false);
-          this.notification.error(error.message, 'Error');
-        },
-      });
-    }
+        if (this.isEditing() && this.data?.category) {
+          const updateReq: UpdateCategoryRequest = { ...formValue };
+          this.categoryApi.updateCategory(this.data.category.id, updateReq).subscribe({
+            next: () => {
+              this.isSaving.set(false);
+              this.notification.success(
+                `La categoría "${formValue.name}" se actualizó correctamente.`,
+                'Éxito',
+              );
+              this.dialogRef.close(true);
+            },
+            error: (error: AppError) => {
+              this.isSaving.set(false);
+              this.notification.error(error.message, 'Error');
+            },
+          });
+        } else {
+          const createReq: CreateCategoryRequest = { ...formValue };
+          this.categoryApi.createCategory(createReq).subscribe({
+            next: () => {
+              this.isSaving.set(false);
+              this.notification.success(
+                `La categoría "${formValue.name}" fue creada exitosamente.`,
+                'Éxito',
+              );
+              this.dialogRef.close(true);
+            },
+            error: (error: AppError) => {
+              this.isSaving.set(false);
+              this.notification.error(error.message, 'Error');
+            },
+          });
+        }
+      },
+      onInvalid: () => {
+        this.notification.warning(
+          'Complete el nombre de la categoría con al menos 2 caracteres.',
+          'Formulario Incompleto',
+        );
+      },
+    });
   }
 
   protected onClose(): void {

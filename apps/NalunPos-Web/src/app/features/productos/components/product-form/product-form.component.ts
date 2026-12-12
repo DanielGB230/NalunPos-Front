@@ -92,7 +92,13 @@ export class ProductFormComponent {
   constructor() {
     if (this.categories().length === 0) {
       this.categoryApi.getCategories(1, 100).subscribe({
-        next: (result) => this.categories.set(result.items),
+        next: (result) => {
+          this.categories.set(result.items);
+          const [firstCategory] = result.items;
+          if (firstCategory && !this.formModel().categoryId) {
+            this.formModel.update((model) => ({ ...model, categoryId: firstCategory.id }));
+          }
+        },
         error: () => this.categories.set([]),
       });
     }
