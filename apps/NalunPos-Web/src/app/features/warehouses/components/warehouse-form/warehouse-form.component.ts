@@ -1,7 +1,7 @@
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 import {
   type AppError,
   BranchApiService,
@@ -18,7 +18,7 @@ export interface WarehouseDialogData {
 @Component({
   selector: 'app-warehouse-form',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [FormDialogComponent],
   templateUrl: './warehouse-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

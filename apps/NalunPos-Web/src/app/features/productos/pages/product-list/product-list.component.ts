@@ -250,7 +250,7 @@ export class ProductListComponent implements OnInit {
 
   protected openProductDialog(product?: ProductDto): void {
     const dialogRef = this.dialog.open(ProductFormComponent, {
-      width: '720px',
+      width: '680px',
       maxWidth: '95vw',
       panelClass: 'dark-dialog-panel',
       disableClose: true,

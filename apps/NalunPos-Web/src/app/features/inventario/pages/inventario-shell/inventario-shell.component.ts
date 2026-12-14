@@ -149,7 +149,7 @@ export class InventarioShellComponent implements OnInit {
       '../../components/stock-adjustment-form/stock-adjustment-form.component'
     );
     const ref = this.dialog.open(StockAdjustmentFormComponent, {
-      width: '600px',
+      width: '680px',
       maxWidth: '95vw',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
@@ -172,7 +172,7 @@ export class InventarioShellComponent implements OnInit {
       '../../components/stock-transfer-form/stock-transfer-form.component'
     );
     const ref = this.dialog.open(StockTransferFormComponent, {
-      width: '640px',
+      width: '680px',
       maxWidth: '95vw',
       panelClass: 'dark-dialog-panel',
       disableClose: true,

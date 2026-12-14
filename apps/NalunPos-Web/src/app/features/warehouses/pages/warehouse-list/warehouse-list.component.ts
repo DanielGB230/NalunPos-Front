@@ -240,7 +240,7 @@ export class WarehouseListComponent implements OnInit {
 
   protected openWarehouseDialog(warehouse?: Warehouse): void {
     const ref = this.dialog.open(WarehouseFormComponent, {
-      width: '560px',
+      width: '520px',
       maxWidth: '95vw',
       panelClass: 'dark-dialog-panel',
       disableClose: true,

@@ -10,7 +10,7 @@ import {
 import { FormField, form, min, required, submit } from '@angular/forms/signals';
 import type { AppError, InventoryStockItemDto } from '@nalunpos/shared/data-access';
 import { StockLevelApiService } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 
 interface ThresholdFormModel {
   minStockThreshold: number;
@@ -19,7 +19,7 @@ interface ThresholdFormModel {
 @Component({
   selector: 'app-stock-threshold-form',
   standalone: true,
-  imports: [FormField],
+  imports: [FormField, FormDialogComponent],
   templateUrl: './stock-threshold-form.component.html',
   styles: `
     dialog:modal {

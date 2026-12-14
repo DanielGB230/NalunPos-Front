@@ -7,14 +7,14 @@
 
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, required, min, max } from '@angular/forms/signals';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { AppError, Warehouse } from '@nalunpos/shared/data-access';
 import {
   StockAdjustmentApiService,
   type CreateStockAdjustmentRequest,
   type StockAdjustmentReason,
 } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 
 export interface AdjustmentDialogData {
   warehouseId: string;
@@ -32,7 +32,7 @@ interface AdjustmentFormModel {
 @Component({
   selector: 'app-stock-adjustment-form',
   standalone: true,
-  imports: [MatDialogModule, FormField],
+  imports: [FormField, FormDialogComponent],
   templateUrl: './stock-adjustment-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

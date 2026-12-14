@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, min, minLength, pattern, required, submit } from '@angular/forms/signals';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { map, of, switchMap } from 'rxjs';
 import type {
   AppError,
@@ -14,7 +14,7 @@ import {
   InventoryApiService,
   ProductApiService,
 } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 
 export interface ProductDialogData {
   product?: ProductDto;
@@ -36,7 +36,7 @@ interface ProductFormModel {
 @Component({
   selector: 'app-product-form',
   standalone: true,
-  imports: [MatDialogModule, FormField],
+  imports: [FormField, FormDialogComponent],
   templateUrl: './product-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

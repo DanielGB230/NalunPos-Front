@@ -7,13 +7,13 @@
 
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, required, min } from '@angular/forms/signals';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { AppError, Warehouse } from '@nalunpos/shared/data-access';
 import {
   StockTransferApiService,
   type CreateStockTransferRequest,
 } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 
 export interface TransferDialogData {
   warehouses: Warehouse[];
@@ -30,7 +30,7 @@ interface TransferFormModel {
 @Component({
   selector: 'app-stock-transfer-form',
   standalone: true,
-  imports: [MatDialogModule, FormField],
+  imports: [FormField, FormDialogComponent],
   templateUrl: './stock-transfer-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

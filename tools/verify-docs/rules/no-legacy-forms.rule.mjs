@@ -20,7 +20,6 @@ const LEGACY_DEBT = new Set([
   'apps/NalunPos-Admin-Web/src/app/features/tenants/components/tenant-create/tenant-create-form.component.ts',
   'apps/NalunPos-Admin-Web/src/app/features/tenants/components/tenant-create/tenant-create-form.component.html',
   'apps/NalunPos-Admin-Web/src/app/features/tenants/components/tenant-edit/tenant-edit-form.component.html',
-  'apps/NalunPos-Web/src/app/features/inventario/components/stock-threshold-form/stock-threshold-form.component.html',
 ]);
 
 const SOURCE_ROOTS = ['apps/', 'libs/'];

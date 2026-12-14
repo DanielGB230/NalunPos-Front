@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 import {
   type AppError,
   SupplierApiService,
@@ -16,7 +16,7 @@ export interface SupplierDialogData {
 @Component({
   selector: 'app-supplier-form',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [FormDialogComponent],
   templateUrl: './supplier-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

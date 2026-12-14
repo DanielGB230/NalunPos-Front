@@ -220,7 +220,7 @@ export class SupplierListComponent implements OnInit {
 
   protected openSupplierDialog(supplier?: Supplier): void {
     const ref = this.dialog.open(SupplierFormComponent, {
-      width: '640px',
+      width: '680px',
       maxWidth: '95vw',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
