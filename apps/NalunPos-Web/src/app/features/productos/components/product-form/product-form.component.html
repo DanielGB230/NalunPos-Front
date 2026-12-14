@@ -57,7 +57,7 @@
       >
         <span>SKU</span>
         <span class="text-[10px] text-[#4338CA] font-mono">
-          {{ isEditing() ? 'No editable' : 'Requerido' }}
+          {{ isEditing() ? 'No editable' : 'Opcional' }}
         </span>
       </label>
       <input
@@ -65,9 +65,20 @@
         type="text"
         [formField]="skuField"
         [readOnly]="isEditing()"
+        aria-describedby="product-sku-help"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
         placeholder="Ej: CAF-500-GR"
         class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold uppercase read-only:bg-purple-soft/30 read-only:text-brand-muted"
       />
+      <p id="product-sku-help" class="text-[10px] text-[#605596] font-mono leading-relaxed">
+        {{
+          isEditing()
+            ? 'El SKU no se modifica una vez creado el producto.'
+            : 'Se genera automáticamente si lo dejas vacío.'
+        }}
+      </p>
     </div>
   </div>
 

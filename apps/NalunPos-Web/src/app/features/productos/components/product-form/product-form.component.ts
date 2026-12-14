@@ -1,5 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormField, form, min, minLength, pattern, required, submit } from '@angular/forms/signals';
+import {
+  FormField,
+  applyWhen,
+  form,
+  min,
+  minLength,
+  pattern,
+  required,
+  submit,
+} from '@angular/forms/signals';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { map, of, switchMap } from 'rxjs';
 import type {
@@ -15,6 +24,7 @@ import {
   ProductApiService,
 } from '@nalunpos/shared/data-access';
 import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
+import { resolveProductErrorMessage } from '../../utils/product-error.mapper';
 
 export interface ProductDialogData {
   product?: ProductDto;
@@ -69,8 +79,15 @@ export class ProductFormComponent {
   protected readonly productForm = form(this.formModel, (fields) => {
     required(fields.name);
     minLength(fields.name, 2);
-    required(fields.sku);
-    minLength(fields.sku, 3);
+    // El SKU es opcional al crear: la longitud mínima solo se exige si la
+    // persona escribió algo. Vacío o solo espacios delega el SKU a la API.
+    applyWhen(
+      fields.sku,
+      ({ value }) => value().trim().length > 0,
+      (sku) => {
+        minLength(sku, 3);
+      },
+    );
     required(fields.categoryId);
     min(fields.priceAmount, 0);
     required(fields.currency);
@@ -104,10 +121,10 @@ export class ProductFormComponent {
     }
   }
 
-  protected onSubmit(): void {
+  protected async onSubmit(): Promise<void> {
     if (this.isSaving()) return;
 
-    void submit(this.productForm, {
+    await submit(this.productForm, {
       action: async () => {
         const model = this.formModel();
         this.isSaving.set(true);
@@ -133,15 +150,17 @@ export class ProductFormComponent {
   }
 
   private createNewProduct(model: ProductFormModel): void {
+    const normalizedSku = model.sku.trim().toUpperCase();
     const request: CreateProductRequest = {
       name: model.name.trim(),
-      sku: model.sku.trim().toUpperCase(),
       priceAmount: model.priceAmount,
       currency: model.currency.trim().toUpperCase(),
       categoryId: model.categoryId,
       description: model.description.trim() || null,
       barcode: model.barcode.trim() || null,
       costAmount: model.costAmount > 0 ? model.costAmount : null,
+      // Vacío = la API genera el SKU (PRD-000001...). No se envía la propiedad.
+      ...(normalizedSku ? { sku: normalizedSku } : {}),
     };
 
     this.productApi
@@ -173,9 +192,10 @@ export class ProductFormComponent {
         },
         error: (error: AppError) => {
           this.isSaving.set(false);
-          const message =
-            error.message ||
-            'No se pudo crear el producto o registrar su stock inicial. Verifique los datos.';
+          const message = resolveProductErrorMessage(
+            error,
+            'No se pudo crear el producto o registrar su stock inicial. Verifique los datos.',
+          );
           this.errorMessage.set(message);
           this.notification.error(message, 'Error al crear producto');
         },
@@ -217,7 +237,7 @@ export class ProductFormComponent {
         },
         error: (error: AppError) => {
           this.isSaving.set(false);
-          const message = error.message || 'No se pudo actualizar el producto.';
+          const message = resolveProductErrorMessage(error, 'No se pudo actualizar el producto.');
           this.errorMessage.set(message);
           this.notification.error(message, 'Error al actualizar producto');
         },

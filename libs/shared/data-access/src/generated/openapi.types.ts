@@ -6615,7 +6615,7 @@ export interface components {
       name: string;
       /** Format: double */
       priceAmount: number | string;
-      sku: string;
+      sku?: null | string;
     };
     CreatePurchaseOrderItemRequest: {
       /** @default USD */
