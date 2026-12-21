@@ -107,7 +107,6 @@ export class CategoryListComponent implements OnInit {
   protected readonly createdFromLocal = signal('');
   protected readonly createdToLocal = signal('');
   protected readonly isLoading = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
 
   // ── Estado UI de filtros (todos se aplican en el servidor) ──
   protected readonly selectedStatusFilter = signal<CategoryStatusFilter>('all');
@@ -248,7 +247,6 @@ export class CategoryListComponent implements OnInit {
         startWith(undefined),
         tap(() => {
           this.isLoading.set(true);
-          this.errorMessage.set(null);
         }),
         switchMap(() =>
           this.categoryApiService.getCategories(this.buildQuery()).pipe(
@@ -264,7 +262,6 @@ export class CategoryListComponent implements OnInit {
         if (error) {
           const message =
             error.message || 'No se pudieron cargar las categorías del tenant activo.';
-          this.errorMessage.set(message);
           this.notification.error(message, 'Error de carga');
           return;
         }
