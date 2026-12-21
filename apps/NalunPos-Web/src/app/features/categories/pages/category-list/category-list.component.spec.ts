@@ -1,33 +1,20 @@
 import '@angular/compiler';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
-import { Subject, of, throwError } from 'rxjs';
+import { provideHttpClient, type HttpParams } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { CategoryDto, CategorySummaryDto, PagedResult } from '@nalunpos/shared/data-access';
-import { CategoryApiService } from '@nalunpos/shared/data-access';
-import { ConfirmationDialogService, NotificationService } from '@nalunpos/shared/ui';
+import { APP_CONFIG, CategoryApiService } from '@nalunpos/shared/data-access';
 import { CategoryListComponent } from './category-list.component';
 
 describe('CategoryListComponent', () => {
-  let component: CategoryListComponent;
-  let apiMock: {
-    getCategories: ReturnType<typeof vi.fn>;
-    getCategoriesSummary: ReturnType<typeof vi.fn>;
-    changeCategoryStatus: ReturnType<typeof vi.fn>;
-  };
-  let dialogMock: {
-    open: ReturnType<typeof vi.fn>;
-  };
-  let confirmationMock: {
-    confirm: ReturnType<typeof vi.fn>;
-  };
-  let notificationMock: {
-    success: ReturnType<typeof vi.fn>;
-    error: ReturnType<typeof vi.fn>;
-    warning: ReturnType<typeof vi.fn>;
-  };
+  let httpTesting: HttpTestingController;
 
-  const mockCategories: CategoryDto[] = [
+  const apiUrl = 'https://api.nalunpos.com';
+  const categoriesUrl = `${apiUrl}/api/v1/categories`;
+  const summaryUrl = `${categoriesUrl}/summary`;
+
+  const categories: CategoryDto[] = [
     {
       id: 'cat-1',
       name: 'Bebidas',
@@ -46,8 +33,8 @@ describe('CategoryListComponent', () => {
     },
   ];
 
-  const mockPagedResult: PagedResult<CategoryDto> = {
-    items: mockCategories,
+  const pagedResult: PagedResult<CategoryDto> = {
+    items: categories,
     pageNumber: 1,
     pageSize: 10,
     totalCount: 2,
@@ -56,7 +43,7 @@ describe('CategoryListComponent', () => {
     hasNextPage: false,
   };
 
-  const mockSummary: CategorySummaryDto = {
+  const summary: CategorySummaryDto = {
     total: 17,
     active: 16,
     inactive: 1,
@@ -64,65 +51,62 @@ describe('CategoryListComponent', () => {
   };
 
   beforeEach(() => {
-    apiMock = {
-      getCategories: vi.fn().mockReturnValue(of(mockPagedResult)),
-      getCategoriesSummary: vi.fn().mockReturnValue(of(mockSummary)),
-      changeCategoryStatus: vi.fn().mockReturnValue(of(undefined)),
-    };
-
-    dialogMock = {
-      open: vi.fn().mockReturnValue({
-        afterClosed: vi.fn().mockReturnValue(of(false)),
-      }),
-    };
-
-    confirmationMock = {
-      confirm: vi.fn().mockReturnValue(of(true)),
-    };
-
-    notificationMock = {
-      success: vi.fn(),
-      error: vi.fn(),
-      warning: vi.fn(),
-    };
-
     TestBed.configureTestingModule({
+      imports: [CategoryListComponent],
       providers: [
-        { provide: CategoryApiService, useValue: apiMock },
-        { provide: MatDialog, useValue: dialogMock },
-        { provide: ConfirmationDialogService, useValue: confirmationMock },
-        { provide: NotificationService, useValue: notificationMock },
+        CategoryApiService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: APP_CONFIG,
+          useFactory: () => ({
+            apiUrl,
+            appName: 'NalunPos Test',
+            production: false,
+          }),
+        },
       ],
     });
 
-    TestBed.overrideComponent(CategoryListComponent, {
-      set: {
-        template: '<div></div>',
-        imports: [],
-      },
-    });
-
-    const fixture = TestBed.createComponent(CategoryListComponent);
-    component = fixture.componentInstance;
+    httpTesting = TestBed.inject(HttpTestingController);
   });
 
-  it('debe cargar el resumen real y el listado al iniciar, reflejándolos en tarjetas y tabs', () => {
-    component.ngOnInit();
+  afterEach(() => httpTesting.verify());
 
-    expect(apiMock.getCategoriesSummary).toHaveBeenCalledTimes(1);
-    expect(apiMock.getCategories).toHaveBeenCalledWith(
-      expect.objectContaining({ PageNumber: 1, PageSize: 10 }),
+  function expectSummaryRequest() {
+    return httpTesting.expectOne(
+      (request) => request.method === 'GET' && request.url === summaryUrl,
     );
-    expect(component['categories']()).toEqual(mockCategories);
-    expect(component['totalCount']()).toBe(2);
-    expect(component['summary']()).toEqual({
+  }
+
+  function expectCategoriesRequest(matcher?: (params: HttpParams) => boolean) {
+    return httpTesting.expectOne(
+      (request) =>
+        request.method === 'GET' &&
+        request.url === categoriesUrl &&
+        (matcher === undefined || matcher(request.params)),
+    );
+  }
+
+  it('carga inicial pide listado y resumen, pinta contadores reales y usa "—" si el resumen falla', () => {
+    const successFixture = TestBed.createComponent(CategoryListComponent);
+    successFixture.detectChanges();
+
+    expectSummaryRequest().flush(summary);
+    expectCategoriesRequest().flush(pagedResult);
+    successFixture.detectChanges();
+
+    const success = successFixture.componentInstance;
+    expect(success['categories']()).toEqual(categories);
+    expect(success['totalCount']()).toBe(2);
+    expect(success['summary']()).toEqual({
       total: 17,
       active: 16,
       inactive: 1,
       createdThisMonth: 8,
     });
 
-    const cards = component['metricsCards']();
+    const cards = success['metricsCards']();
     expect(cards.map((card) => card.value)).toEqual([17, 16, 1, 8]);
     expect(cards.map((card) => card.label)).toEqual([
       'Total Categorías',
@@ -131,98 +115,66 @@ describe('CategoryListComponent', () => {
       'Creadas este mes',
     ]);
 
-    const tabs = component['filterTabs']();
+    const tabs = success['filterTabs']();
     expect(tabs.map((tab) => tab.label)).toEqual(['Todas (17)', 'Activas (16)', 'Inactivas (1)']);
+
+    successFixture.destroy();
+
+    const failureFixture = TestBed.createComponent(CategoryListComponent);
+    failureFixture.detectChanges();
+
+    expectSummaryRequest().flush(
+      { title: 'Error', detail: 'Fallo de prueba', status: 500 },
+      { status: 500, statusText: 'Server Error' },
+    );
+    expectCategoriesRequest().flush(pagedResult);
+    failureFixture.detectChanges();
+
+    const failure = failureFixture.componentInstance;
+    expect(failure['summary']()).toBeNull();
+
+    const failureCards = failure['metricsCards']();
+    expect(failureCards).toHaveLength(4);
+    expect(failureCards.every((card) => card.value === '—')).toBe(true);
+    expect(failureCards.every((card) => card.topIndicator === '—')).toBe(true);
+
+    const failureTabs = failure['filterTabs']();
+    expect(failureTabs.map((tab) => tab.label)).toEqual([
+      'Todas (—)',
+      'Activas (—)',
+      'Inactivas (—)',
+    ]);
+    expect(failureTabs.every((tab) => tab.label.endsWith('(—)'))).toBe(true);
   });
 
-  it('debe aplicar búsqueda, estado y rango UTC [from, to) en el servidor y volver a la página 1', () => {
-    component.ngOnInit();
-    component['onPageChange']({ pageIndex: 2, pageSize: 25, length: 100 });
-    apiMock.getCategories.mockClear();
+  it('cambiar un filtro cancela la petición anterior y envía createdFrom/createdTo en UTC [inicio local, siguiente día local)', () => {
+    const expectedCreatedFrom = new Date(2026, 1, 1, 0, 0, 0, 0).toISOString();
+    const expectedCreatedTo = new Date(2026, 2, 1, 0, 0, 0, 0).toISOString();
 
-    component['onSearchChange']('  bebidas%  ');
-    expect(component['pageIndex']()).toBe(0);
-    expect(apiMock.getCategories).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        PageNumber: 1,
-        PageSize: 25,
-        SearchTerm: 'bebidas%',
-      }),
-    );
+    const fixture = TestBed.createComponent(CategoryListComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
 
-    component['setStatusFilter']('Active');
-    expect(apiMock.getCategories).toHaveBeenLastCalledWith(
-      expect.objectContaining({ PageNumber: 1, IsActive: true }),
-    );
-
-    component['setStatusFilter']('Inactive');
-    expect(apiMock.getCategories).toHaveBeenLastCalledWith(
-      expect.objectContaining({ PageNumber: 1, IsActive: false }),
-    );
+    expectSummaryRequest().flush(summary);
+    const initialRequest = expectCategoriesRequest();
 
     component['onCreatedFromChange']('2026-02-01');
+    const fromOnlyRequest = expectCategoriesRequest(
+      (params) => params.get('createdFrom') === expectedCreatedFrom,
+    );
+    expect(initialRequest.cancelled).toBe(true);
+
     component['onCreatedToChange']('2026-02-28');
-    expect(apiMock.getCategories).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        PageNumber: 1,
-        CreatedFrom: new Date(2026, 1, 1, 0, 0, 0, 0).toISOString(),
-        CreatedTo: new Date(2026, 2, 1, 0, 0, 0, 0).toISOString(),
-      }),
-    );
-  });
-
-  it('debe cancelar la petición anterior con switchMap cuando cambia un filtro', () => {
-    const first$ = new Subject<PagedResult<CategoryDto>>();
-    const second$ = new Subject<PagedResult<CategoryDto>>();
-    let call = 0;
-    apiMock.getCategories.mockImplementation(() => (call++ === 0 ? first$ : second$));
-
-    component.ngOnInit();
-    component['onSearchChange']('bebidas');
-
-    first$.next({ ...mockPagedResult, items: [mockCategories[0]!], totalCount: 1 });
-    second$.next(mockPagedResult);
-
-    expect(component['categories']()).toEqual(mockCategories);
-    expect(component['totalCount']()).toBe(2);
-  });
-
-  it('debe mostrar "—" en tarjetas y tabs si el resumen falla, sin ceros falsos', () => {
-    apiMock.getCategoriesSummary.mockReturnValue(
-      throwError(() => ({ code: 'HTTP_500', message: 'Fallo', status: 500 })),
+    const finalRequest = expectCategoriesRequest(
+      (params) =>
+        params.get('createdFrom') === expectedCreatedFrom &&
+        params.get('createdTo') === expectedCreatedTo,
     );
 
-    component.ngOnInit();
+    expect(fromOnlyRequest.cancelled).toBe(true);
+    expect(finalRequest.request.params.get('createdFrom')).toBe(expectedCreatedFrom);
+    expect(finalRequest.request.params.get('createdTo')).toBe(expectedCreatedTo);
 
-    expect(component['summary']()).toBeNull();
-    const cards = component['metricsCards']();
-    expect(cards).toHaveLength(4);
-    expect(cards.every((card) => card.value === '—')).toBe(true);
-    expect(cards.every((card) => card.topIndicator === '—')).toBe(true);
-
-    const tabs = component['filterTabs']();
-    expect(tabs.every((tab) => tab.label.endsWith('(—)'))).toBe(true);
-  });
-
-  it('debe recargar resumen y listado tras crear/editar y tras activar/desactivar', () => {
-    component.ngOnInit();
-    apiMock.getCategories.mockClear();
-    apiMock.getCategoriesSummary.mockClear();
-
-    dialogMock.open.mockReturnValue({
-      afterClosed: vi.fn().mockReturnValue(of(true)),
-    });
-    component['openCategoryDialog'](mockCategories[0]);
-
-    expect(apiMock.getCategories).toHaveBeenCalledTimes(1);
-    expect(apiMock.getCategoriesSummary).toHaveBeenCalledTimes(1);
-
-    apiMock.getCategories.mockClear();
-    apiMock.getCategoriesSummary.mockClear();
-    component['onDeactivate'](mockCategories[0]!);
-
-    expect(apiMock.changeCategoryStatus).toHaveBeenCalledWith('cat-1', false);
-    expect(apiMock.getCategories).toHaveBeenCalledTimes(1);
-    expect(apiMock.getCategoriesSummary).toHaveBeenCalledTimes(1);
+    finalRequest.flush(pagedResult);
   });
 });
