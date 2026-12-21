@@ -1,11 +1,24 @@
 import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import type { PageEvent } from '@angular/material/paginator';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
-import { AppDatePipe } from '@nalunpos/shared/util';
-import type { AppError, CategoryDto } from '@nalunpos/shared/data-access';
+import type {
+  AppError,
+  CategoryDto,
+  CategoryListQuery,
+  CategorySummaryDto,
+  PagedResult,
+} from '@nalunpos/shared/data-access';
 import { CategoryApiService } from '@nalunpos/shared/data-access';
 import type {
   FilterDrawerConfig,
@@ -22,7 +35,26 @@ import {
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
+import { AppDatePipe, toUtcStartOfLocalDay, toUtcStartOfNextLocalDay } from '@nalunpos/shared/util';
+import { Subject, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { CategoryFormComponent } from '../../components/category-form/category-form.component';
+import {
+  CATEGORY_STATUSES,
+  CATEGORY_STATUS_LABELS,
+  toCategorySummaryCounters,
+  type CategoryStatus,
+  type CategoryStatusFilter,
+  type CategorySummaryCounters,
+} from '../../models/category-list.model';
+
+/** Resultado interno de una carga del listado, incluido el error tipado. */
+interface CategoryLoadOutcome {
+  result: PagedResult<CategoryDto> | null;
+  error: AppError | null;
+}
+
+/** Etiqueta de la sección del drawer que emite selecciones de estado. */
+const STATUS_SECTION = 'Estado';
 
 @Component({
   selector: 'app-category-list',
@@ -46,6 +78,13 @@ export class CategoryListComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationDialogService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
+   * Dispara una nueva carga del listado. `switchMap` cancela la petición HTTP en vuelo
+   * para que una respuesta tardía nunca sobrescriba un filtro más reciente.
+   */
+  private readonly reloadTrigger$ = new Subject<void>();
 
   protected readonly displayedColumns: string[] = [
     'name',
@@ -55,28 +94,39 @@ export class CategoryListComponent implements OnInit {
     'actions',
   ];
 
+  // ── Mapas tipados de estado (cero strings literales sueltos) ──
+  protected readonly statusLabels = CATEGORY_STATUS_LABELS;
+
   // ── Estado reactivo (Signal-First) ──
   protected readonly categories = signal<CategoryDto[]>([]);
   protected readonly totalCount = signal(0);
+  protected readonly summary = signal<CategorySummaryCounters | null>(null);
   protected readonly pageSize = signal(10);
   protected readonly pageIndex = signal(0);
   protected readonly searchTerm = signal('');
+  protected readonly createdFromLocal = signal('');
+  protected readonly createdToLocal = signal('');
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
-  // ── Estado UI de filtros ──
-  protected readonly selectedStatusFilter = signal<'all' | 'Active' | 'Inactive'>('all');
+  // ── Estado UI de filtros (todos se aplican en el servidor) ──
+  protected readonly selectedStatusFilter = signal<CategoryStatusFilter>('all');
   protected readonly showAdvancedFilters = signal(false);
 
-  // ── Métricas derivadas de categorías cargadas ──
-  protected readonly activeCount = computed(
-    () => this.categories().filter((c) => c.isActive).length,
-  );
-  protected readonly inactiveCount = computed(
-    () => this.categories().filter((c) => !c.isActive).length,
-  );
+  /**
+   * Número real de filtros activos que muestra la barra rápida. Cuenta búsqueda,
+   * estado y fecha de alta; nunca es una cifra fija.
+   */
+  protected readonly activeFilterCount = computed(() => {
+    let count = 0;
+    if (this.searchTerm().trim().length > 0) count += 1;
+    if (this.selectedStatusFilter() !== 'all') count += 1;
+    if (this.createdFromLocal()) count += 1;
+    if (this.createdToLocal()) count += 1;
+    return count;
+  });
 
-  // ── Configuración del Hero (estática) ──
+  // ── Configuración del Hero (sin acciones ficticias de exportación) ──
   protected readonly heroConfig: PageHeroConfig = {
     badge: 'CATÁLOGO DE PRODUCTOS • POS OPERATIVO',
     title: 'Gestión de',
@@ -87,114 +137,211 @@ export class CategoryListComponent implements OnInit {
       'https://res.cloudinary.com/dmy8wn3vg/image/upload/v1789420865/Gemini_Generated_Image_21pnr121pnr121pn_esc71v.jpg',
     imageAlt: 'Abstract crystalline 3D geometric category architecture',
     primaryAction: { label: 'Nueva Categoría' },
-    secondaryAction: { label: 'Exportar' },
   };
 
-  // ── Métricas (reactivas sobre signals) ──
-  protected readonly metricsCards = computed<MetricCardConfig[]>(() => [
-    {
-      label: 'Total Categorías',
-      value: this.totalCount(),
-      badge: 'En catálogo',
-      badgeHasArrow: true,
-      topIndicator: this.totalCount(),
-      progressPercent: 85,
-      colorVariant: 'purple',
-    },
-    {
-      label: 'Categorías Activas',
-      value: this.activeCount(),
-      badge: 'En POS',
-      topIndicator: '✓',
-      topIndicatorIsCheck: true,
-      progressPercent:
-        this.totalCount() > 0 ? Math.round((this.activeCount() / this.totalCount()) * 100) : 0,
-      colorVariant: 'blue',
-    },
-    {
-      label: 'Inactivas / Borrador',
-      value: this.inactiveCount(),
-      badge: 'Sin publicar',
-      badgeHasPing: true,
-      topIndicator: this.inactiveCount(),
-      progressPercent:
-        this.totalCount() > 0 ? Math.round((this.inactiveCount() / this.totalCount()) * 100) : 0,
-      colorVariant: 'orchid',
-    },
-    {
-      label: 'Salud de Catálogo',
-      value: '100%',
-      badge: 'OPTIMIZADO',
-      topIndicator: '%',
-      progressPercent: 95,
-      colorVariant: 'cobalt',
-    },
-  ]);
+  // ── Métricas: solo datos reales del summary; "—" si la consulta falla ──
+  protected readonly metricsCards = computed<MetricCardConfig[]>(() => {
+    const summary = this.summary();
+    const total = summary?.total;
+    const share = (part: number | undefined): number => {
+      if (summary === null || total === undefined || total === 0 || part === undefined) {
+        return 0;
+      }
+      return Math.round((part / total) * 100);
+    };
 
-  // ── Tabs de filtro rápido (reactivos sobre signals) ──
-  protected readonly filterTabs = computed<QuickFilterTab[]>(() => [
-    { key: 'all', label: `Todas (${this.totalCount()})`, colorVariant: 'default' },
-    { key: 'Active', label: `Activas (${this.activeCount()})`, colorVariant: 'blue' },
-    { key: 'Inactive', label: `Inactivas (${this.inactiveCount()})`, colorVariant: 'orchid' },
-  ]);
+    return [
+      {
+        label: 'Total Categorías',
+        value: total ?? '—',
+        badge: 'En catálogo',
+        topIndicator: total ?? '—',
+        progressPercent: summary ? 100 : 0,
+        colorVariant: 'purple',
+      },
+      {
+        label: 'Categorías Activas',
+        value: summary?.active ?? '—',
+        badge: 'En POS',
+        topIndicator: summary ? `${share(summary.active)}%` : '—',
+        progressPercent: share(summary?.active),
+        colorVariant: 'blue',
+      },
+      {
+        label: 'Inactivas / Borrador',
+        value: summary?.inactive ?? '—',
+        badge: 'Sin publicar',
+        badgeHasPing: (summary?.inactive ?? 0) > 0,
+        topIndicator: summary ? `${share(summary.inactive)}%` : '—',
+        progressPercent: share(summary?.inactive),
+        colorVariant: 'orchid',
+      },
+      {
+        label: 'Creadas este mes',
+        value: summary?.createdThisMonth ?? '—',
+        badge: 'mes UTC',
+        topIndicator: summary ? `${share(summary.createdThisMonth)}%` : '—',
+        progressPercent: share(summary?.createdThisMonth),
+        colorVariant: 'cobalt',
+      },
+    ];
+  });
 
-  // ── Configuración del Drawer de filtros avanzados (estática) ──
-  protected readonly drawerConfig: FilterDrawerConfig = {
+  // ── Tabs de filtro rápido con contadores reales del summary ──
+  protected readonly filterTabs = computed<QuickFilterTab[]>(() => {
+    const summary = this.summary();
+    const count = (value: number | undefined): string =>
+      summary === null || value === undefined ? '—' : String(value);
+
+    return [
+      {
+        key: 'all',
+        label: `Todas (${count(summary?.total)})`,
+        colorVariant: 'default',
+      },
+      {
+        key: 'Active',
+        label: `${this.statusLabels.Active} (${count(summary?.active)})`,
+        colorVariant: 'blue',
+      },
+      {
+        key: 'Inactive',
+        label: `${this.statusLabels.Inactive} (${count(summary?.inactive)})`,
+        colorVariant: 'orchid',
+        hasPing: (summary?.inactive ?? 0) > 0,
+      },
+    ];
+  });
+
+  // ── Drawer avanzado: estado + fecha de alta (todo server-side) ──
+  protected readonly drawerConfig = computed<FilterDrawerConfig>(() => ({
     title: 'Filtros Avanzados',
     sections: [
       {
-        label: 'Estado Comercial',
-        type: 'checkboxes',
-        note: 'Selección múltiple',
-        options: [
-          { label: 'Todas', value: 'all', checked: true },
-          { label: 'Activas', value: 'Active', checked: true, colorVariant: 'blue' },
-          { label: 'Inactivas', value: 'Inactive', colorVariant: 'orchid' },
+        label: STATUS_SECTION,
+        type: 'select',
+        selectOptions: [
+          { label: 'Todos los estados', value: 'all' },
+          ...CATEGORY_STATUSES.map((status) => ({
+            label: this.statusLabels[status],
+            value: status,
+          })),
         ],
       },
       {
-        label: 'Ordenar Por',
-        type: 'select',
-        selectOptions: [
-          { label: 'Nombre (A-Z)', value: 'name' },
-          { label: 'Fecha de Creación (Más reciente)', value: 'date-desc', selected: true },
-          { label: 'Fecha de Creación (Más antigua)', value: 'date-asc' },
-        ],
+        label: 'Fecha de alta',
+        type: 'date-range',
+        dateRangeConfig: { fromLabel: 'Desde', toLabel: 'Hasta' },
       },
     ],
-  };
+  }));
+
+  protected readonly drawerSelectValues = computed<Readonly<Record<string, string>>>(() => ({
+    [STATUS_SECTION]: this.selectedStatusFilter(),
+  }));
 
   ngOnInit(): void {
-    this.loadCategories();
+    this.loadSummary();
+
+    this.reloadTrigger$
+      .pipe(
+        startWith(undefined),
+        tap(() => {
+          this.isLoading.set(true);
+          this.errorMessage.set(null);
+        }),
+        switchMap(() =>
+          this.categoryApiService.getCategories(this.buildQuery()).pipe(
+            map((result): CategoryLoadOutcome => ({ result, error: null })),
+            catchError((error: AppError) => of<CategoryLoadOutcome>({ result: null, error })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ result, error }) => {
+        this.isLoading.set(false);
+
+        if (error) {
+          const message =
+            error.message || 'No se pudieron cargar las categorías del tenant activo.';
+          this.errorMessage.set(message);
+          this.notification.error(message, 'Error de carga');
+          return;
+        }
+
+        if (result) {
+          this.categories.set(result.items);
+          this.totalCount.set(result.totalCount);
+        }
+      });
+  }
+
+  /**
+   * Carga los contadores agregados. Si falla, las tarjetas y tabs muestran "—":
+   * nunca se rellenan con números fijos.
+   */
+  private loadSummary(): void {
+    this.categoryApiService
+      .getCategoriesSummary()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((summary: CategorySummaryDto | null) =>
+        this.summary.set(summary === null ? null : toCategorySummaryCounters(summary)),
+      );
+  }
+
+  /**
+   * Construye la query del listado. Las fechas locales se convierten a límites UTC:
+   * `createdFrom` = inicio del día local (inclusivo) y `createdTo` = inicio del día
+   * siguiente local (EXCLUSIVO), de modo que el día elegido se incluye completo.
+   */
+  private buildQuery(): CategoryListQuery {
+    const status = this.selectedStatusFilter();
+    return {
+      PageNumber: this.pageIndex() + 1,
+      PageSize: this.pageSize(),
+      SearchTerm: this.searchTerm().trim() || undefined,
+      IsActive: status === 'all' ? undefined : status === 'Active',
+      CreatedFrom: toUtcStartOfLocalDay(this.createdFromLocal()),
+      CreatedTo: toUtcStartOfNextLocalDay(this.createdToLocal()),
+    };
   }
 
   protected loadCategories(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
+    this.reloadTrigger$.next();
+  }
 
-    const filterVal = this.selectedStatusFilter();
-    const isActive = filterVal === 'Active' ? true : filterVal === 'Inactive' ? false : undefined;
-
-    this.categoryApiService
-      .getCategories(this.pageIndex() + 1, this.pageSize(), this.searchTerm(), isActive)
-      .subscribe({
-        next: (result) => {
-          this.categories.set(result.items);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: (error: AppError) => {
-          this.isLoading.set(false);
-          this.errorMessage.set(
-            error.message || 'No se pudieron cargar las categorías del tenant activo.',
-          );
-          this.notification.error('Error al conectar con el servidor.', 'Error de carga');
-        },
-      });
+  /** Recarga listado y contadores tras crear, editar o cambiar el estado de una categoría. */
+  private refreshAll(): void {
+    this.loadSummary();
+    this.loadCategories();
   }
 
   protected onSearchChange(term: string): void {
     this.searchTerm.set(term);
+    this.pageIndex.set(0);
+    this.loadCategories();
+  }
+
+  protected onCreatedFromChange(localDate: string): void {
+    this.createdFromLocal.set(localDate);
+    this.pageIndex.set(0);
+    this.loadCategories();
+  }
+
+  protected onCreatedToChange(localDate: string): void {
+    this.createdToLocal.set(localDate);
+    this.pageIndex.set(0);
+    this.loadCategories();
+  }
+
+  protected clearFilters(): void {
+    this.searchTerm.set('');
+    this.createdFromLocal.set('');
+    this.createdToLocal.set('');
+    this.selectedStatusFilter.set('all');
     this.pageIndex.set(0);
     this.loadCategories();
   }
@@ -206,9 +353,18 @@ export class CategoryListComponent implements OnInit {
   }
 
   protected setStatusFilter(filter: string): void {
-    this.selectedStatusFilter.set(filter as 'all' | 'Active' | 'Inactive');
+    if (filter !== 'all' && !CATEGORY_STATUSES.includes(filter as CategoryStatus)) {
+      return;
+    }
+    this.selectedStatusFilter.set(filter as CategoryStatusFilter);
     this.pageIndex.set(0);
     this.loadCategories();
+  }
+
+  protected onDrawerSelectChange(event: { section: string; value: string }): void {
+    if (event.section === STATUS_SECTION) {
+      this.setStatusFilter(event.value);
+    }
   }
 
   protected toggleAdvancedFilters(): void {
@@ -224,7 +380,7 @@ export class CategoryListComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe((saved) => {
-      if (saved) this.loadCategories();
+      if (saved) this.refreshAll();
     });
   }
 
@@ -248,7 +404,7 @@ export class CategoryListComponent implements OnInit {
                 `La categoría "${category.name}" fue ${newStatus ? 'activada' : 'desactivada'} correctamente.`,
                 'Éxito',
               );
-              this.loadCategories();
+              this.refreshAll();
             },
             error: (error: AppError) => {
               this.notification.error(error.message, 'Error');

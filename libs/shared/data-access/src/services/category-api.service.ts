@@ -5,6 +5,8 @@ import { APP_CONFIG } from '../config/app-config.token';
 import type { PagedResult } from '../interfaces/paged-result.interface';
 import type {
   CategoryDto,
+  CategoryListQuery,
+  CategorySummaryDto,
   CreateCategoryRequest,
   UpdateCategoryRequest,
 } from '../models/category.model';
@@ -20,24 +22,35 @@ export class CategoryApiService {
     return `${this.config.apiUrl}/api/v1/categories`;
   }
 
-  getCategories(
-    pageNumber = 1,
-    pageSize = 10,
-    searchTerm?: string,
-    isActive?: boolean,
-  ): Observable<PagedResult<CategoryDto>> {
+  getCategories(query: CategoryListQuery = {}): Observable<PagedResult<CategoryDto>> {
     let params = new HttpParams()
-      .set('pageNumber', pageNumber.toString())
-      .set('pageSize', pageSize.toString());
+      .set('pageNumber', String(query.PageNumber ?? 1))
+      .set('pageSize', String(query.PageSize ?? 10));
 
-    if (searchTerm && searchTerm.trim().length > 0) {
-      params = params.set('searchTerm', searchTerm.trim());
+    const searchTerm = query.SearchTerm?.trim();
+    if (searchTerm && searchTerm.length > 0) {
+      params = params.set('searchTerm', searchTerm);
     }
-    if (isActive !== undefined && isActive !== null) {
-      params = params.set('isActive', isActive.toString());
+
+    // El filtro de estado se aplica en el servidor: nunca se filtra en el cliente.
+    if (query.IsActive !== undefined) {
+      params = params.set('isActive', String(query.IsActive));
+    }
+
+    // El contrato es [createdFrom, createdTo): inferior inclusivo, superior EXCLUSIVO.
+    if (query.CreatedFrom) {
+      params = params.set('createdFrom', query.CreatedFrom);
+    }
+
+    if (query.CreatedTo) {
+      params = params.set('createdTo', query.CreatedTo);
     }
 
     return this.http.get<PagedResult<CategoryDto>>(this.endpoint, { params });
+  }
+
+  getCategoriesSummary(): Observable<CategorySummaryDto> {
+    return this.http.get<CategorySummaryDto>(`${this.endpoint}/summary`);
   }
 
   getCategoryById(id: string): Observable<CategoryDto> {

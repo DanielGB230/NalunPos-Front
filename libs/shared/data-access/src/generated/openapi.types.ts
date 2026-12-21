@@ -1293,9 +1293,17 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description Término de búsqueda por nombre o descripción (máximo 100 caracteres). Los caracteres % y _ se buscan literalmente. */
           SearchTerm?: string;
+          /** @description Estado exacto de la categoría: true (activas) o false (inactivas). */
           IsActive?: boolean;
+          /** @description Límite inferior inclusivo del rango de creación: CreatedAtUtc >= createdFrom. Instante UTC con offset explícito (por ejemplo, 2026-01-01T00:00:00Z). */
+          CreatedFrom?: string;
+          /** @description Límite superior EXCLUSIVO del rango de creación: CreatedAtUtc < createdTo. Instante UTC con offset explícito (por ejemplo, 2026-02-01T00:00:00Z). Para un día local completo, envía el inicio del día siguiente. Si createdFrom > createdTo devuelve 400 con code Category.InvalidDateRange. */
+          CreatedTo?: string;
+          /** @description Página solicitada (>= 1). Fuera de rango devuelve 400 con code Category.PageNumberOutOfRange. */
           PageNumber?: number | string;
+          /** @description Tamaño de página entre 1 y 100. Fuera de rango devuelve 400 con code Category.PageSizeOutOfRange. */
           PageSize?: number | string;
         };
         header?: never;
@@ -1311,6 +1319,15 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['PagedResultOfCategoryDto'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -1396,6 +1413,59 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/categories/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CategorySummaryDto'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6559,6 +6629,16 @@ export interface components {
       name: string;
       /** Format: date-time */
       updatedAtUtc: null | string;
+    };
+    CategorySummaryDto: {
+      /** Format: int32 */
+      active: number | string;
+      /** Format: int32 */
+      createdThisMonth: number | string;
+      /** Format: int32 */
+      inactive: number | string;
+      /** Format: int32 */
+      total: number | string;
     };
     ChangeStatusRequest: {
       isActive: boolean;

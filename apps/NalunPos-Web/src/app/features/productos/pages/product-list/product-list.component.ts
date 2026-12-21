@@ -221,7 +221,7 @@ export class ProductListComponent implements OnInit {
   }
 
   protected loadCategories(): void {
-    this.categoryApiService.getCategories(1, 100).subscribe({
+    this.categoryApiService.getCategories({ PageNumber: 1, PageSize: 100 }).subscribe({
       next: (result) => this.categories.set(result.items),
       error: () => this.categories.set([]),
     });

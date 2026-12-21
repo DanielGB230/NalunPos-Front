@@ -3,14 +3,10 @@
 <div class="relative flex-1 flex overflow-hidden h-full w-full select-none">
   <main class="flex-1 overflow-y-auto overscroll-contain px-5 lg:px-7 py-6 space-y-6 custom-scrollbar">
     <!-- Hero: lib-page-hero-card (@nalunpos/shared/ui) -->
-    <lib-page-hero-card
-      [config]="heroConfig"
-      (primaryActionClick)="openCategoryDialog()"
-      (secondaryActionClick)="($event)"
-    />
+    <lib-page-hero-card [config]="heroConfig" (primaryActionClick)="openCategoryDialog()" />
 
     <!-- Métricas: lib-metrics-bento-grid (@nalunpos/shared/ui) -->
-    <lib-metrics-bento-grid [metrics]="metricsCards()" [isLoading]="isLoading()" />
+    <lib-metrics-bento-grid [metrics]="metricsCards()" [columns]="4" />
 
     <!-- Filtros rápidos: lib-quick-filter-bar (@nalunpos/shared/ui) -->
     <lib-quick-filter-bar
@@ -19,11 +15,33 @@
       [searchValue]="searchTerm()"
       searchPlaceholder="Buscar por nombre o descripción..."
       [showAdvancedFilters]="showAdvancedFilters()"
-      [activeFilterCount]="2"
+      [activeFilterCount]="activeFilterCount()"
       (filterChange)="setStatusFilter($event)"
       (searchChange)="onSearchChange($event)"
       (advancedToggle)="toggleAdvancedFilters()"
     />
+
+    <!-- Alerta de Error -->
+    @if (errorMessage()) {
+      <div
+        class="flex items-center space-x-3 rounded-2xl border border-rose-300 bg-rose-50/90 p-4 text-rose-800 text-xs font-semibold shadow-xs"
+      >
+        <svg
+          class="h-5 w-5 text-rose-600 shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+          />
+        </svg>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
 
     <!-- Loading Skeleton -->
     @if (isLoading()) {
@@ -319,7 +337,7 @@
                     type="button"
                     (click)="onDeactivate(cat)"
                     class="p-2 rounded-xl text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
-                    title="Desactivar Categoría"
+                    title="{{ cat.isActive ? 'Desactivar Categoría' : 'Activar Categoría' }}"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
@@ -394,13 +412,21 @@
   </main>
 
   <!-- Drawer de filtros: lib-advanced-filter-drawer (@nalunpos/shared/ui) -->
-  <lib-advanced-filter-drawer
-    [isOpen]="showAdvancedFilters()"
-    [config]="drawerConfig"
-    [resultCount]="totalCount()"
-    resultLabel="Categorías"
-    (close)="toggleAdvancedFilters()"
-    (apply)="loadCategories()"
-    (clear)="searchTerm.set('')"
-  />
+  @defer (on idle) {
+    <lib-advanced-filter-drawer
+      [isOpen]="showAdvancedFilters()"
+      [config]="drawerConfig()"
+      [resultCount]="totalCount()"
+      [dateFrom]="createdFromLocal()"
+      [dateTo]="createdToLocal()"
+      [selectValues]="drawerSelectValues()"
+      resultLabel="Categorías"
+      (close)="toggleAdvancedFilters()"
+      (apply)="loadCategories()"
+      (dateFromChange)="onCreatedFromChange($event)"
+      (dateToChange)="onCreatedToChange($event)"
+      (selectChange)="onDrawerSelectChange($event)"
+      (clear)="clearFilters()"
+    />
+  }
 </div>

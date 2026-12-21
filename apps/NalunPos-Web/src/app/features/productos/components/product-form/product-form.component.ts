@@ -108,7 +108,7 @@ export class ProductFormComponent {
 
   constructor() {
     if (this.categories().length === 0) {
-      this.categoryApi.getCategories(1, 100).subscribe({
+      this.categoryApi.getCategories({ PageNumber: 1, PageSize: 100 }).subscribe({
         next: (result) => {
           this.categories.set(result.items);
           const [firstCategory] = result.items;
