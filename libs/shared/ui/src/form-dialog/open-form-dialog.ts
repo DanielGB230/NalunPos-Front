@@ -1,21 +1,13 @@
 // =============================================================================
 // open-form-dialog — @nalunpos/shared/ui
-// Fuente única de ancho para los formularios modales: deriva el `width` del
+// Fuente única de apertura para los formularios modales: deriva el `width` del
 // diálogo a partir del `FormDialogSize` que declara el shell `ui-form-dialog`,
-// de modo que las listas y shells no fijen píxeles sueltos por formulario.
+// usando la misma tabla tamaño → { clase Tailwind, ancho } que el shell.
 // =============================================================================
 
 import type { Type } from '@angular/core';
 import type { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
-import type { FormDialogSize } from './form-dialog.component';
-
-/** Ancho del diálogo alineado con el `max-w-*` que aplica cada tamaño del shell. */
-export const FORM_DIALOG_WIDTHS: Record<FormDialogSize, string> = {
-  sm: '480px',
-  md: '520px',
-  lg: '680px',
-  xl: '750px',
-};
+import { FORM_DIALOG_SIZES, type FormDialogSize } from './form-dialog-sizes';
 
 const FORM_DIALOG_MAX_WIDTH = '95vw';
 
@@ -30,7 +22,7 @@ export interface FormDialogOpenOptions<TData> {
 /**
  * Abre un formulario en `MatDialog` con el ancho derivado de su `FormDialogSize`.
  * Evita repartir `width` fijos por las listas y mantiene una sola tabla de
- * equivalencia tamaño → ancho.
+ * equivalencia tamaño → ancho compartida con el shell.
  */
 export function openFormDialog<TComponent, TData = unknown, TResult = boolean>(
   dialog: MatDialog,
@@ -41,7 +33,7 @@ export function openFormDialog<TComponent, TData = unknown, TResult = boolean>(
 
   return dialog.open<TComponent, TData, TResult>(component, {
     ...config,
-    width: FORM_DIALOG_WIDTHS[size],
+    width: FORM_DIALOG_SIZES[size].width,
     maxWidth: FORM_DIALOG_MAX_WIDTH,
   });
 }

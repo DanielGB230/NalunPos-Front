@@ -6,17 +6,11 @@
 // =============================================================================
 
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { FORM_DIALOG_SIZES, type FormDialogSize } from './form-dialog-sizes';
 
-export type FormDialogSize = 'sm' | 'md' | 'lg' | 'xl';
+export type { FormDialogSize } from './form-dialog-sizes';
 
 let nextFormDialogId = 0;
-
-const SIZE_CLASSES: Record<FormDialogSize, string> = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
-  xl: 'max-w-3xl',
-};
 
 @Component({
   selector: 'ui-form-dialog',
@@ -58,10 +52,11 @@ export class FormDialogComponent {
 
   protected readonly titleId = `ui-form-dialog-title-${++nextFormDialogId}`;
 
-  protected readonly containerClass = computed(
-    () =>
-      `relative flex flex-col w-full ${SIZE_CLASSES[this.size()]} max-h-[90vh] bg-white/88 backdrop-blur-2xl border border-white/90 rounded-3xl p-6 sm:p-8 shadow-[0_25px_65px_rgba(172,160,231,0.18)] overflow-hidden text-brand-dark mx-auto`,
-  );
+  protected readonly containerClass = computed(() => {
+    const { cardClass } = FORM_DIALOG_SIZES[this.size()];
+
+    return `relative flex flex-col w-full ${cardClass} max-h-[90vh] bg-white/88 backdrop-blur-2xl border border-white/90 rounded-3xl p-6 sm:p-8 shadow-[0_25px_65px_rgba(172,160,231,0.18)] overflow-hidden text-brand-dark mx-auto`;
+  });
 
   /** Neutraliza el submit nativo y delega en el consumidor. */
   protected onSubmit(event: SubmitEvent): void {
