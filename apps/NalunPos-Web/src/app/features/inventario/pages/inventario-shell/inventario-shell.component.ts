@@ -13,6 +13,7 @@ import {
   PageHeroCardComponent,
   MetricsBentoGridComponent,
   NotificationService,
+  openFormDialog,
 } from '@nalunpos/shared/ui';
 import { type AppError, type Warehouse, WarehouseApiService } from '@nalunpos/shared/data-access';
 import { StockListComponent } from '../../components/stock-list/stock-list.component';
@@ -148,14 +149,13 @@ export class InventarioShellComponent implements OnInit {
     const { StockAdjustmentFormComponent } = await import(
       '../../components/stock-adjustment-form/stock-adjustment-form.component'
     );
-    const ref = this.dialog.open(StockAdjustmentFormComponent, {
-      width: '680px',
-      maxWidth: '95vw',
+    const ref = openFormDialog(this.dialog, StockAdjustmentFormComponent, {
+      size: 'lg',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
       data: { warehouseId, warehouses: this.warehouses() },
     });
-    ref.afterClosed().subscribe((saved: boolean) => {
+    ref.afterClosed().subscribe((saved) => {
       if (saved) this.refreshTick.update((v) => v + 1);
     });
   }
@@ -171,14 +171,13 @@ export class InventarioShellComponent implements OnInit {
     const { StockTransferFormComponent } = await import(
       '../../components/stock-transfer-form/stock-transfer-form.component'
     );
-    const ref = this.dialog.open(StockTransferFormComponent, {
-      width: '680px',
-      maxWidth: '95vw',
+    const ref = openFormDialog(this.dialog, StockTransferFormComponent, {
+      size: 'lg',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
       data: { warehouses: this.warehouses() },
     });
-    ref.afterClosed().subscribe((saved: boolean) => {
+    ref.afterClosed().subscribe((saved) => {
       if (saved) this.refreshTick.update((v) => v + 1);
     });
   }

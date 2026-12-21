@@ -15,6 +15,7 @@ import {
   ConfirmationDialogService,
   MetricsBentoGridComponent,
   NotificationService,
+  openFormDialog,
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
@@ -219,15 +220,14 @@ export class SupplierListComponent implements OnInit {
   }
 
   protected openSupplierDialog(supplier?: Supplier): void {
-    const ref = this.dialog.open(SupplierFormComponent, {
-      width: '680px',
-      maxWidth: '95vw',
+    const ref = openFormDialog(this.dialog, SupplierFormComponent, {
+      size: 'lg',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
       data: { supplier },
     });
 
-    ref.afterClosed().subscribe((saved: boolean) => {
+    ref.afterClosed().subscribe((saved) => {
       if (saved) this.loadSuppliers();
     });
   }

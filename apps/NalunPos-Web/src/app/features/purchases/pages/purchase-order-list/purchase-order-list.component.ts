@@ -12,6 +12,7 @@ import {
   MetricsBentoGridComponent,
   QuickFilterBarComponent,
   NotificationService,
+  openFormDialog,
 } from '@nalunpos/shared/ui';
 import type { PurchaseOrder } from '../../models/purchase-order.interface';
 import { PurchaseOrderStatus } from '../../models/purchase-order.interface';
@@ -174,28 +175,26 @@ export class PurchaseOrderListComponent implements OnInit {
   }
 
   protected openCreateDialog(): void {
-    const ref = this.dialog.open(PurchaseOrderCreateComponent, {
-      width: '750px',
-      maxWidth: '95vw',
+    const ref = openFormDialog(this.dialog, PurchaseOrderCreateComponent, {
+      size: 'xl',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
     });
 
-    ref.afterClosed().subscribe((created: boolean) => {
+    ref.afterClosed().subscribe((created) => {
       if (created) this.loadOrders();
     });
   }
 
   protected openReceiveDialog(order: PurchaseOrder): void {
-    const ref = this.dialog.open(PurchaseOrderReceiveComponent, {
-      width: '750px',
-      maxWidth: '95vw',
+    const ref = openFormDialog(this.dialog, PurchaseOrderReceiveComponent, {
+      size: 'xl',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
       data: { order },
     });
 
-    ref.afterClosed().subscribe((received: boolean) => {
+    ref.afterClosed().subscribe((received) => {
       if (received) this.loadOrders();
     });
   }

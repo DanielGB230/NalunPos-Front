@@ -16,6 +16,7 @@ import {
   AdvancedFilterDrawerComponent,
   MetricsBentoGridComponent,
   NotificationService,
+  openFormDialog,
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
@@ -239,15 +240,14 @@ export class WarehouseListComponent implements OnInit {
   }
 
   protected openWarehouseDialog(warehouse?: Warehouse): void {
-    const ref = this.dialog.open(WarehouseFormComponent, {
-      width: '520px',
-      maxWidth: '95vw',
+    const ref = openFormDialog(this.dialog, WarehouseFormComponent, {
+      size: 'md',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
       data: { warehouse },
     });
 
-    ref.afterClosed().subscribe((saved: boolean) => {
+    ref.afterClosed().subscribe((saved) => {
       if (saved) this.loadWarehouses();
     });
   }

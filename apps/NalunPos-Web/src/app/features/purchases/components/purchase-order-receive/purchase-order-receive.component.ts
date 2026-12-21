@@ -1,7 +1,7 @@
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 import type { AppError } from '@nalunpos/shared/data-access';
 import type {
   PurchaseOrder,
@@ -26,7 +26,7 @@ export interface ReceiveLineModel {
 @Component({
   selector: 'app-purchase-order-receive',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [FormDialogComponent],
   templateUrl: './purchase-order-receive.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

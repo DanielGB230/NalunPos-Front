@@ -18,6 +18,7 @@ import {
   ConfirmationDialogService,
   MetricsBentoGridComponent,
   NotificationService,
+  openFormDialog,
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
@@ -249,15 +250,14 @@ export class ProductListComponent implements OnInit {
   }
 
   protected openProductDialog(product?: ProductDto): void {
-    const dialogRef = this.dialog.open(ProductFormComponent, {
-      width: '680px',
-      maxWidth: '95vw',
+    const dialogRef = openFormDialog(this.dialog, ProductFormComponent, {
+      size: 'lg',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
       data: { product, categories: this.categories() },
     });
 
-    dialogRef.afterClosed().subscribe((saved: boolean) => {
+    dialogRef.afterClosed().subscribe((saved) => {
       if (saved) this.loadProducts();
     });
   }

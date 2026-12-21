@@ -7,7 +7,7 @@
 
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
-export type FormDialogSize = 'sm' | 'md' | 'lg';
+export type FormDialogSize = 'sm' | 'md' | 'lg' | 'xl';
 
 let nextFormDialogId = 0;
 
@@ -15,6 +15,7 @@ const SIZE_CLASSES: Record<FormDialogSize, string> = {
   sm: 'max-w-md',
   md: 'max-w-lg',
   lg: 'max-w-2xl',
+  xl: 'max-w-3xl',
 };
 
 @Component({
@@ -43,6 +44,9 @@ export class FormDialogComponent {
   /** Estado de guardado: deshabilita acciones y muestra el spinner. */
   public readonly guardando = input(false);
 
+  /** Deshabilita únicamente el envío cuando el formulario no tiene nada que guardar. */
+  public readonly deshabilitado = input(false);
+
   /** Ancho máximo del diálogo. `md` replica las dimensiones de Categorías. */
   public readonly size = input<FormDialogSize>('md');
 
@@ -62,7 +66,7 @@ export class FormDialogComponent {
   /** Neutraliza el submit nativo y delega en el consumidor. */
   protected onSubmit(event: SubmitEvent): void {
     event.preventDefault();
-    if (this.guardando()) return;
+    if (this.guardando() || this.deshabilitado()) return;
     this.guardar.emit();
   }
 }

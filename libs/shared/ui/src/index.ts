@@ -22,6 +22,7 @@ export * from './advanced-filter-drawer/advanced-filter-drawer.component';
 
 // ── Shell Compartido de Formularios Modales ──
 export * from './form-dialog/form-dialog.component';
+export * from './form-dialog/open-form-dialog';
 
 // ── Modal Global de Confirmación ──
 export * from './confirmation-dialog/confirmation-dialog.model';
