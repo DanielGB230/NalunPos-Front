@@ -26,6 +26,7 @@ import {
   NotificationService,
   PageHeroCardComponent,
   QuickFilterBarComponent,
+  openFormDialog,
 } from '@nalunpos/shared/ui';
 import { AppDatePipe, toUtcStartOfLocalDay, toUtcStartOfNextLocalDay } from '@nalunpos/shared/util';
 import { Subject, catchError, map, of, startWith, switchMap, tap } from 'rxjs';
@@ -418,16 +419,14 @@ export class TenantListComponent implements OnInit {
   }
 
   protected openCreateModal(): void {
-    const dialogRef = this.dialog.open(TenantCreateFormComponent, {
-      width: '672px',
-      maxWidth: '95vw',
-      maxHeight: '90vh',
+    const dialogRef = openFormDialog(this.dialog, TenantCreateFormComponent, {
+      size: 'lg',
       panelClass: 'dark-dialog-panel',
       disableClose: true,
     });
 
-    dialogRef.afterClosed().subscribe((result: boolean) => {
-      if (result) this.refreshAll();
+    dialogRef.afterClosed().subscribe((saved) => {
+      if (saved) this.refreshAll();
     });
   }
 

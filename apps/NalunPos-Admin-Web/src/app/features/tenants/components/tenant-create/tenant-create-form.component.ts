@@ -1,19 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import {
   FormField,
   form,
-  maxLength,
   minLength,
   pattern,
   required,
   submit,
+  validate,
 } from '@angular/forms/signals';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef } from '@angular/material/dialog';
 import type { AppError } from '@nalunpos/shared/data-access';
-import { NotificationService } from '@nalunpos/shared/ui';
+import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
+import { ISO_4217_CURRENCY_CODES, isIso4217CurrencyCode } from '@nalunpos/shared/util';
 import type { CreateTenantRequest } from '../../models/tenant.model';
 import { TenantApiService } from '../../data-access/tenant-api.service';
+import { resolveTenantErrorMessage } from '../../utils/tenant-error.mapper';
 
 interface TenantFormModel {
   name: string;
@@ -26,17 +27,19 @@ interface TenantFormModel {
 @Component({
   selector: 'app-tenant-create-form',
   standalone: true,
-  imports: [FormsModule, MatDialogModule, FormField],
+  imports: [FormField, FormDialogComponent],
   templateUrl: './tenant-create-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TenantCreateFormComponent {
-  protected readonly formFieldDirective = FormField;
   private readonly tenantApiService = inject(TenantApiService);
   private readonly notificationService = inject(NotificationService);
   private readonly dialogRef = inject(MatDialogRef<TenantCreateFormComponent>);
 
-  // Signal Form - Angular 22
+  protected readonly currencyCodes = ISO_4217_CURRENCY_CODES;
+
+  // Signal Form - Angular 22. Sin valor por defecto oculto para baseCurrency:
+  // la persona usuaria debe elegir explícitamente del catálogo ISO 4217.
   private readonly formModel = signal<TenantFormModel>({
     name: '',
     documentNumber: '',
@@ -49,8 +52,16 @@ export class TenantCreateFormComponent {
     required(fields.name);
     required(fields.documentNumber);
     required(fields.baseCurrency);
-    maxLength(fields.baseCurrency, 3);
-    pattern(fields.baseCurrency, /^[A-Za-z]{3}$/);
+    validate(fields.baseCurrency, ({ value }) => {
+      const code = value();
+      if (code === '' || isIso4217CurrencyCode(code)) {
+        return null;
+      }
+      return {
+        kind: 'iso4217',
+        message: 'Selecciona una moneda base ISO 4217 de la lista.',
+      };
+    });
     required(fields.adminEmail);
     pattern(fields.adminEmail, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
     required(fields.adminPassword);
@@ -84,7 +95,7 @@ export class TenantCreateFormComponent {
         const request: CreateTenantRequest = {
           name: currentModel.name,
           documentNumber: currentModel.documentNumber,
-          baseCurrency: currentModel.baseCurrency.trim().toUpperCase(),
+          baseCurrency: currentModel.baseCurrency,
           adminEmail: currentModel.adminEmail,
           adminPassword: currentModel.adminPassword,
         };
@@ -104,8 +115,10 @@ export class TenantCreateFormComponent {
             this.isLoading.set(false);
             // El interceptor ya entrega un mensaje seguro: nunca se lee `detail`
             // del ProblemDetails del backend en la UI.
-            const msg =
-              error.message || 'Error al aprovisionar el Tenant. Verifique los datos ingresados.';
+            const msg = resolveTenantErrorMessage(
+              error,
+              'Error al aprovisionar el Tenant. Verifique los datos ingresados.',
+            );
             this.notificationService.error(msg, 'Error de Aprovisionamiento');
           },
         });

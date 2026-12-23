@@ -17,8 +17,6 @@ export const ID = 'no-legacy-forms';
 const LEGACY_DEBT = new Set([
   'libs/shared/ui/src/auth/base-login.component.ts',
   'libs/shared/ui/src/auth/base-login.component.html',
-  'apps/NalunPos-Admin-Web/src/app/features/tenants/components/tenant-create/tenant-create-form.component.ts',
-  'apps/NalunPos-Admin-Web/src/app/features/tenants/components/tenant-create/tenant-create-form.component.html',
   'apps/NalunPos-Admin-Web/src/app/features/tenants/components/tenant-edit/tenant-edit-form.component.html',
 ]);
 

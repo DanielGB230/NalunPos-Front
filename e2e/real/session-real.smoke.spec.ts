@@ -347,6 +347,8 @@ test.describe('Admin-Web · Alta real de tenant desde formulario', () => {
         // un desenlace tardío lo sobrescribiría con la cadena vacía.
         await expect(page.locator('#tenant-name')).toHaveValue(tenantName);
         await page.fill('#tenant-document-number', documentNumber);
+        await page.selectOption('#tenant-base-currency', 'PEN');
+        await expect(page.locator('#tenant-base-currency')).toHaveValue('PEN');
         await page.fill('#tenant-admin-email', adminEmail);
         await page.fill('#tenant-admin-password', adminPassword);
 
