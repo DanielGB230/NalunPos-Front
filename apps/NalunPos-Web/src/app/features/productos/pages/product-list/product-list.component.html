@@ -113,6 +113,11 @@
                     <div class="font-mono text-xs text-[#605596]/70 font-normal">
                       SKU: <span class="text-[#161B2D] font-normal">{{ row.product.sku }}</span>
                     </div>
+                    @if (row.product.brand) {
+                      <div class="font-mono text-xs text-[#605596]/70 font-normal">
+                        Marca: <span class="text-[#161B2D] font-normal">{{ row.product.brand }}</span>
+                      </div>
+                    }
                   </div>
                 </div>
               </td>

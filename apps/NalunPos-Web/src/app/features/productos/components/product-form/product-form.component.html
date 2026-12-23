@@ -31,124 +31,131 @@
     </div>
   }
 
-  <!-- Nombre + SKU (2 columnas) -->
+  <!-- Nombre -->
+  <div class="space-y-1.5">
+    <label
+      for="product-name"
+      class="text-[11px] font-bold uppercase tracking-wider text-brand-muted flex items-center justify-between"
+    >
+      <span>Nombre del Producto</span>
+      <span class="text-[10px] text-[#4338CA] font-mono">Requerido</span>
+    </label>
+    <input
+      id="product-name"
+      type="text"
+      [formField]="nameField"
+      placeholder="Ej: Café molido 500g"
+      class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-medium"
+    />
+  </div>
+
+  <!-- Categoría + Unidad de medida (2 columnas) -->
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div class="space-y-1.5">
       <label
-        for="product-name"
+        for="product-category"
         class="text-[11px] font-bold uppercase tracking-wider text-brand-muted flex items-center justify-between"
       >
-        <span>Nombre del Producto</span>
+        <span>Categoría</span>
         <span class="text-[10px] text-[#4338CA] font-mono">Requerido</span>
       </label>
-      <input
-        id="product-name"
-        type="text"
-        [formField]="nameField"
-        placeholder="Ej: Café molido 500g"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-medium"
-      />
+      <select
+        id="product-category"
+        [formField]="categoryIdField"
+        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none"
+      >
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+      @if (categories().length === 0) {
+        <p class="text-[10px] text-rose-600 font-mono">
+          No hay categorías disponibles. Cree una categoría antes de registrar productos.
+        </p>
+      }
     </div>
 
     <div class="space-y-1.5">
       <label
-        for="product-sku"
+        for="product-unit-of-measure"
         class="text-[11px] font-bold uppercase tracking-wider text-brand-muted flex items-center justify-between"
       >
-        <span>SKU</span>
+        <span>Unidad de Medida</span>
         <span class="text-[10px] text-[#4338CA] font-mono">
-          {{ isEditing() ? 'No editable' : 'Opcional' }}
+          {{ isEditing() ? 'No editable' : 'Requerido' }}
         </span>
       </label>
-      <input
-        id="product-sku"
-        type="text"
-        [formField]="skuField"
-        [readOnly]="isEditing()"
-        aria-describedby="product-sku-help"
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-        placeholder="Ej: CAF-500-GR"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold uppercase read-only:bg-purple-soft/30 read-only:text-brand-muted"
-      />
-      <p id="product-sku-help" class="text-[10px] text-[#605596] font-mono leading-relaxed">
-        {{
-          isEditing()
-            ? 'El SKU no se modifica una vez creado el producto.'
-            : 'Se genera automáticamente si lo dejas vacío.'
-        }}
-      </p>
+      <select
+        id="product-unit-of-measure"
+        [formField]="unitOfMeasureField"
+        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none disabled:bg-purple-soft/30 disabled:text-brand-muted disabled:cursor-not-allowed"
+      >
+        @for (option of unitOfMeasureOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
     </div>
   </div>
 
-  <!-- Categoría -->
-  <div class="space-y-1.5">
-    <label
-      for="product-category"
-      class="text-[11px] font-bold uppercase tracking-wider text-brand-muted flex items-center justify-between"
-    >
-      <span>Categoría</span>
-      <span class="text-[10px] text-[#4338CA] font-mono">Requerido</span>
-    </label>
-    <select
-      id="product-category"
-      [formField]="categoryIdField"
-      class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none"
-    >
-      @for (category of categories(); track category.id) {
-        <option [value]="category.id">{{ category.name }}</option>
-      }
-    </select>
-    @if (categories().length === 0) {
-      <p class="text-[10px] text-rose-600 font-mono">
-        No hay categorías disponibles. Cree una categoría antes de registrar productos.
-      </p>
-    }
-  </div>
-
-  <!-- Precio + Divisa (2 columnas) -->
+  <!-- Precio + Costo (2 columnas, moneda base de solo lectura) -->
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div class="space-y-1.5">
       <label for="product-price" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
         Precio de Venta
       </label>
-      <input
-        id="product-price"
-        type="number"
-        [formField]="priceField"
-        placeholder="0.00"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold"
-      />
+      <div class="relative">
+        <input
+          id="product-price"
+          type="number"
+          [formField]="priceField"
+          placeholder="0.00"
+          class="w-full pl-3 pr-16 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold"
+        />
+        <span
+          class="pointer-events-none select-none absolute inset-y-0 right-3 flex items-center text-[11px] font-mono font-bold text-brand-muted"
+        >
+          {{ baseCurrency() }}
+        </span>
+      </div>
     </div>
 
-    <div class="space-y-1.5">
-      <label for="product-currency" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
-        Divisa (ISO 4217)
-      </label>
-      <input
-        id="product-currency"
-        type="text"
-        [formField]="currencyField"
-        placeholder="USD"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold uppercase"
-      />
-    </div>
-  </div>
-
-  <!-- Costo + Código de barras (2 columnas) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div class="space-y-1.5">
       <label for="product-cost" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
         Costo (Opcional)
       </label>
+      <div class="relative">
+        <input
+          id="product-cost"
+          type="number"
+          [formField]="costField"
+          placeholder="0.00"
+          class="w-full pl-3 pr-16 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold read-only:bg-purple-soft/30"
+        />
+        <span
+          class="pointer-events-none select-none absolute inset-y-0 right-3 flex items-center text-[11px] font-mono font-bold text-brand-muted"
+        >
+          {{ baseCurrency() }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Marca + Código de barras (2 columnas) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="space-y-1.5">
+      <label
+        for="product-brand"
+        class="text-[11px] font-bold uppercase tracking-wider text-brand-muted flex items-center justify-between"
+      >
+        <span>Marca</span>
+        <span class="text-[10px] text-[#4338CA] font-mono">Opcional</span>
+      </label>
       <input
-        id="product-cost"
-        type="number"
-        [formField]="costField"
-        [readOnly]="isEditing()"
-        placeholder="0.00"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold read-only:bg-purple-soft/30"
+        id="product-brand"
+        type="text"
+        [formField]="brandField"
+        placeholder="Ej: Café Andino"
+        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-medium"
       />
     </div>
 
@@ -187,7 +194,7 @@
         <label for="product-initial-stock" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
           Stock Inicial (Opcional)
         </label>
-        <span class="text-[10px] text-[#4338CA] font-mono">Movimiento de Inventario</span>
+        <span class="text-[10px] text-[#4338CA] font-mono">Alta del Producto</span>
       </div>
       <input
         id="product-initial-stock"
@@ -196,10 +203,38 @@
         placeholder="0"
         class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/80 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold"
       />
-      <p class="text-[10px] text-[#605596] font-mono leading-relaxed">
-        El catálogo no modifica stock: la cantidad se registra como movimiento de ajuste en el almacén por defecto del
-        tenant.
-      </p>
+      <p class="text-[10px] text-[#605596] font-mono leading-relaxed">Se registra en el almacén por defecto.</p>
     </div>
   }
+
+  <!-- SKU -->
+  <div class="space-y-1.5">
+    <label
+      for="product-sku"
+      class="text-[11px] font-bold uppercase tracking-wider text-brand-muted flex items-center justify-between"
+    >
+      <span>SKU</span>
+      <span class="text-[10px] text-[#4338CA] font-mono">
+        {{ isEditing() ? 'No editable' : 'Opcional' }}
+      </span>
+    </label>
+    <input
+      id="product-sku"
+      type="text"
+      [formField]="skuField"
+      aria-describedby="product-sku-help"
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      placeholder="Ej: CAF-500-GR"
+      class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-mono font-semibold uppercase read-only:bg-purple-soft/30 read-only:text-brand-muted"
+    />
+    <p id="product-sku-help" class="text-[10px] text-[#605596] font-mono leading-relaxed">
+      {{
+        isEditing()
+          ? 'El SKU no se modifica una vez creado el producto.'
+          : 'Se genera automáticamente si lo dejas vacío.'
+      }}
+    </p>
+  </div>
 </ui-form-dialog>

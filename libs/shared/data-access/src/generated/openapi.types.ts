@@ -5785,6 +5785,59 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/v1/tenant-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['TenantSettingsDto'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/users': {
     parameters: {
       query?: never;
@@ -6686,16 +6739,19 @@ export interface components {
     };
     CreateProductRequest: {
       barcode?: null | string;
+      brand?: null | string;
       /** Format: uuid */
       categoryId: string;
       /** Format: double */
       costAmount?: null | number | string;
-      currency: string;
       description?: null | string;
+      /** Format: double */
+      initialStock?: null | number | string;
       name: string;
       /** Format: double */
       priceAmount: number | string;
       sku?: null | string;
+      unitOfMeasure?: components['schemas']['UnitOfMeasure'];
     };
     CreatePurchaseOrderItemRequest: {
       /** @default USD */
@@ -6793,6 +6849,7 @@ export interface components {
     CreateTenantRequest: {
       adminEmail: string;
       adminPassword: string;
+      baseCurrency: string;
       documentNumber: string;
       name: string;
     };
@@ -7249,6 +7306,7 @@ export interface components {
     };
     ProductDto: {
       barcode: null | string;
+      brand: null | string;
       /** Format: uuid */
       categoryId: string;
       /** Format: double */
@@ -7264,6 +7322,7 @@ export interface components {
       /** Format: double */
       priceAmount: number | string;
       sku: string;
+      unitOfMeasure: components['schemas']['UnitOfMeasure'];
       /** Format: date-time */
       updatedAtUtc: null | string;
     };
@@ -7503,6 +7562,9 @@ export interface components {
     };
     /** @enum {unknown} */
     TenantListSort: 'CreatedDesc' | 'CreatedAsc' | 'NameAsc';
+    TenantSettingsDto: {
+      baseCurrency: string;
+    };
     /** @enum {unknown} */
     TenantStatus: 'PendingProvisioning' | 'Active' | 'Suspended';
     TenantSummaryDto: {
@@ -7517,6 +7579,8 @@ export interface components {
       /** Format: int32 */
       total: number | string;
     };
+    /** @enum {unknown} */
+    UnitOfMeasure: 'Unit' | 'Kg' | 'Liter' | 'Box' | 'Gram' | 'Meter' | 'Pack';
     UpdateBranchRequest: {
       city: string;
       country: string;
@@ -7549,6 +7613,7 @@ export interface components {
     };
     UpdateProductRequest: {
       barcode?: null | string;
+      brand?: null | string;
       /** Format: uuid */
       categoryId: string;
       description?: null | string;

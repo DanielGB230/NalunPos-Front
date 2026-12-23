@@ -164,6 +164,7 @@ describe('TenantApiService', () => {
     const request: CreateTenantRequest = {
       name: 'Empresa Gamma',
       documentNumber: '20555666777',
+      baseCurrency: 'USD',
       adminEmail: 'admin@gamma.com',
       adminPassword: 'Password123!',
     };

@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { FormField, form, minLength, pattern, required, submit } from '@angular/forms/signals';
+import {
+  FormField,
+  form,
+  maxLength,
+  minLength,
+  pattern,
+  required,
+  submit,
+} from '@angular/forms/signals';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import type { AppError } from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
@@ -10,6 +18,7 @@ import { TenantApiService } from '../../data-access/tenant-api.service';
 interface TenantFormModel {
   name: string;
   documentNumber: string;
+  baseCurrency: string;
   adminEmail: string;
   adminPassword: string;
 }
@@ -31,6 +40,7 @@ export class TenantCreateFormComponent {
   private readonly formModel = signal<TenantFormModel>({
     name: '',
     documentNumber: '',
+    baseCurrency: '',
     adminEmail: '',
     adminPassword: '',
   });
@@ -38,6 +48,9 @@ export class TenantCreateFormComponent {
   protected readonly tenantForm = form(this.formModel, (fields) => {
     required(fields.name);
     required(fields.documentNumber);
+    required(fields.baseCurrency);
+    maxLength(fields.baseCurrency, 3);
+    pattern(fields.baseCurrency, /^[A-Za-z]{3}$/);
     required(fields.adminEmail);
     pattern(fields.adminEmail, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
     required(fields.adminPassword);
@@ -47,6 +60,7 @@ export class TenantCreateFormComponent {
 
   protected readonly nameField = this.tenantForm.name;
   protected readonly documentNumberField = this.tenantForm.documentNumber;
+  protected readonly baseCurrencyField = this.tenantForm.baseCurrency;
   protected readonly adminEmailField = this.tenantForm.adminEmail;
   protected readonly adminPasswordField = this.tenantForm.adminPassword;
 
@@ -70,6 +84,7 @@ export class TenantCreateFormComponent {
         const request: CreateTenantRequest = {
           name: currentModel.name,
           documentNumber: currentModel.documentNumber,
+          baseCurrency: currentModel.baseCurrency.trim().toUpperCase(),
           adminEmail: currentModel.adminEmail,
           adminPassword: currentModel.adminPassword,
         };

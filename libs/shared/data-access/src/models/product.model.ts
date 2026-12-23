@@ -5,3 +5,4 @@ export type ProductDto = components['schemas']['ProductDto'];
 export type CreateProductRequest = components['schemas']['CreateProductRequest'];
 export type UpdateProductRequest = components['schemas']['UpdateProductRequest'];
 export type UpdateProductPriceRequest = components['schemas']['UpdateProductPriceRequest'];
+export type UnitOfMeasure = components['schemas']['UnitOfMeasure'];

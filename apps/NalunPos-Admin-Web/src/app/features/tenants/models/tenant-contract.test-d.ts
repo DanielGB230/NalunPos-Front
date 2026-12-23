@@ -42,10 +42,11 @@ describe('Contrato OpenAPI v1 ↔ TenantDto y TenantStatus', () => {
   it('debe derivar CreateTenantRequest del schema OpenAPI v1 sin campos adicionales ni omitidos', () => {
     expectTypeOf<CreateTenantRequest>().toEqualTypeOf<OpenApiCreateTenantRequest>();
     expectTypeOf<keyof CreateTenantRequest>().toEqualTypeOf<
-      'adminEmail' | 'adminPassword' | 'documentNumber' | 'name'
+      'adminEmail' | 'adminPassword' | 'baseCurrency' | 'documentNumber' | 'name'
     >();
     expectTypeOf<CreateTenantRequest['name']>().toEqualTypeOf<string>();
     expectTypeOf<CreateTenantRequest['documentNumber']>().toEqualTypeOf<string>();
+    expectTypeOf<CreateTenantRequest['baseCurrency']>().toEqualTypeOf<string>();
     expectTypeOf<CreateTenantRequest['adminEmail']>().toEqualTypeOf<string>();
     expectTypeOf<CreateTenantRequest['adminPassword']>().toEqualTypeOf<string>();
   });
