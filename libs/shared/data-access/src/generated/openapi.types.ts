@@ -7607,7 +7607,6 @@ export interface components {
       zipCode?: null | string;
     };
     UpdateProductPriceRequest: {
-      currency: string;
       /** Format: double */
       priceAmount: number | string;
     };

@@ -18,6 +18,9 @@ export const PRODUCT_INITIAL_STOCK_INVALID_MESSAGE =
 export const PRODUCT_INITIAL_STOCK_WAREHOUSE_NOT_FOUND_MESSAGE =
   'No hay un almacén activo por defecto en el tenant. Configura uno en Inventario antes de registrar stock inicial.';
 
+export const PRODUCT_INITIAL_STOCK_FORBIDDEN_MESSAGE =
+  'No tienes permiso para registrar stock inicial. Crea el producto sin stock inicial o solicita el permiso de ajuste de inventario.';
+
 export const PRODUCT_INVALID_TENANT_MESSAGE =
   'No se pudo determinar el tenant activo para registrar el stock inicial. Vuelve a iniciar sesión.';
 
@@ -36,6 +39,10 @@ export function resolveProductErrorMessage(error: AppError, fallback: string): s
 
   if (error.code === PRODUCT_ERROR_CODES.INITIAL_STOCK_WAREHOUSE_NOT_FOUND) {
     return PRODUCT_INITIAL_STOCK_WAREHOUSE_NOT_FOUND_MESSAGE;
+  }
+
+  if (error.code === PRODUCT_ERROR_CODES.INITIAL_STOCK_FORBIDDEN) {
+    return PRODUCT_INITIAL_STOCK_FORBIDDEN_MESSAGE;
   }
 
   if (error.code === PRODUCT_ERROR_CODES.INVALID_TENANT) {

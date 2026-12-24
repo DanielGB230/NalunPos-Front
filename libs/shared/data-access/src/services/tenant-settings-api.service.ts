@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { catchError, EMPTY, shareReplay, tap, type Observable } from 'rxjs';
+import type { Subscription } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config.token';
 import type { TenantSettingsDto } from '../models/tenant-settings.model';
 
@@ -14,32 +14,54 @@ export class TenantSettingsApiService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(APP_CONFIG);
   private readonly baseCurrencyState = signal(BASE_CURRENCY_UNAVAILABLE);
-  private sharedRequest$: Observable<TenantSettingsDto> | null = null;
+  private readonly cacheVersion = signal(0);
+  private requestInFlight = false;
+  private activeSubscription: Subscription | null = null;
 
   /** Moneda base del tenant como señal reactiva compartida entre consumidores. */
   readonly baseCurrency = computed(() => this.baseCurrencyState());
 
   /**
    * Dispara una única descarga compartida de la configuración del tenant.
-   * Llamadas posteriores reutilizan la misma petición y el resultado en señal.
+   * Llamadas posteriores mientras la petición está en vuelo o ya fue resuelta
+   * reutilizan el resultado en señal. Si la carga falla, se libera el bloqueo
+   * para que la próxima llamada reintente.
    */
   ensureBaseCurrency(): void {
-    if (this.sharedRequest$) return;
+    if (this.requestInFlight) return;
 
-    this.sharedRequest$ = this.http
+    this.requestInFlight = true;
+    const requestVersion = this.cacheVersion();
+
+    this.activeSubscription = this.http
       .get<TenantSettingsDto>(`${this.config.apiUrl}/api/v1/tenant-settings`)
-      .pipe(
-        tap((settings) => {
+      .subscribe({
+        next: (settings) => {
+          if (requestVersion !== this.cacheVersion()) return;
+          this.requestInFlight = false;
+          this.activeSubscription = null;
           const currency = settings.baseCurrency.trim().toUpperCase();
           this.baseCurrencyState.set(currency || BASE_CURRENCY_UNAVAILABLE);
-        }),
-        catchError(() => {
+        },
+        error: () => {
+          if (requestVersion !== this.cacheVersion()) return;
+          this.requestInFlight = false;
+          this.activeSubscription = null;
           this.baseCurrencyState.set(BASE_CURRENCY_UNAVAILABLE);
-          return EMPTY;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+        },
+      });
+  }
 
-    this.sharedRequest$.subscribe();
+  /**
+   * Invalida la caché compartida (por ejemplo al cerrar o cambiar sesión).
+   * Cancela una petición en vuelo para que su respuesta tardía no contamine
+   * la siguiente sesión y deja el servicio listo para volver a consultar.
+   */
+  invalidateCache(): void {
+    this.cacheVersion.update((version) => version + 1);
+    this.requestInFlight = false;
+    this.activeSubscription?.unsubscribe();
+    this.activeSubscription = null;
+    this.baseCurrencyState.set(BASE_CURRENCY_UNAVAILABLE);
   }
 }

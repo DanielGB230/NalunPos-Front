@@ -9,6 +9,7 @@ export const PRODUCT_ERROR_CODES = {
   INVALID_TENANT: 'Product.InvalidTenant',
   INITIAL_STOCK_INVALID: 'Product.InitialStockInvalid',
   INITIAL_STOCK_WAREHOUSE_NOT_FOUND: 'Product.InitialStockWarehouseNotFound',
+  INITIAL_STOCK_FORBIDDEN: 'Product.InitialStockForbidden',
   SKU_ALREADY_EXISTS: 'Product.SkuAlreadyExists',
   SKU_GENERATION_EXHAUSTED: 'Product.SkuGenerationExhausted',
 } as const;

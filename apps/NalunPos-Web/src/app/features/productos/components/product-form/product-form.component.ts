@@ -25,6 +25,7 @@ import {
   ProductApiService,
   TenantSettingsApiService,
 } from '@nalunpos/shared/data-access';
+import { AuthService } from '@nalunpos/shared/auth';
 import { FormDialogComponent, NotificationService } from '@nalunpos/shared/ui';
 import { resolveProductErrorMessage } from '../../utils/product-error.mapper';
 import { UNIT_OF_MEASURE_OPTIONS } from '../../utils/unit-of-measure.options';
@@ -58,6 +59,7 @@ export class ProductFormComponent {
   private readonly productApi = inject(ProductApiService);
   private readonly categoryApi = inject(CategoryApiService);
   private readonly tenantSettingsApi = inject(TenantSettingsApiService);
+  private readonly authService = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly dialogRef = inject(MatDialogRef<ProductFormComponent>);
   protected readonly data = inject<ProductDialogData>(MAT_DIALOG_DATA);
@@ -67,6 +69,9 @@ export class ProductFormComponent {
   protected readonly categories = signal<CategoryDto[]>(this.data.categories);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly baseCurrency = this.tenantSettingsApi.baseCurrency;
+  protected readonly canRegisterInitialStock = computed(
+    () => !this.isEditing() && this.authService.canAdjustStock(),
+  );
   protected readonly unitOfMeasureOptions = UNIT_OF_MEASURE_OPTIONS;
 
   // ── Signal Form (cero ReactiveFormsModule / FormsModule) ──
@@ -164,6 +169,8 @@ export class ProductFormComponent {
 
   private createNewProduct(model: ProductFormModel): void {
     const normalizedSku = model.sku.trim().toUpperCase();
+    const initialStock =
+      this.canRegisterInitialStock() && model.initialStock > 0 ? model.initialStock : null;
     const request: CreateProductRequest = {
       name: model.name.trim(),
       priceAmount: model.priceAmount,
@@ -175,15 +182,16 @@ export class ProductFormComponent {
       brand: model.brand.trim() || null,
       // Vacío = la API genera el SKU (PRD-000001...). No se envía la propiedad.
       ...(normalizedSku ? { sku: normalizedSku } : {}),
-      // 0 o vacío = sin stock inicial. El alta con stock es atómica en la API.
-      ...(model.initialStock > 0 ? { initialStock: model.initialStock } : {}),
+      // 0 o vacío = sin stock inicial. El alta con stock es atómica en la API y
+      // requiere Inventory.AdjustStock; sin permiso se omite el campo.
+      ...(initialStock !== null ? { initialStock } : {}),
     };
 
     this.productApi.createProduct(request).subscribe({
       next: (created) => {
         this.isSaving.set(false);
         const stockMessage =
-          model.initialStock > 0 ? ` con stock inicial de ${model.initialStock} unidades` : '';
+          initialStock !== null ? ` con stock inicial de ${initialStock} unidades` : '';
         this.notification.success(
           `El producto "${created.name}" fue creado correctamente${stockMessage}.`,
           'Producto Creado',
@@ -228,7 +236,6 @@ export class ProductFormComponent {
         this.productApi
           .updateProductPrice(updated.id, {
             priceAmount: model.priceAmount,
-            currency: product.currency.trim().toUpperCase(),
           })
           .subscribe({
             next: (priced) => {

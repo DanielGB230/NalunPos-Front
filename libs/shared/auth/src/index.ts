@@ -21,6 +21,8 @@ export type { LoginRequest, AuthResponse } from './interfaces/auth.interfaces';
 
 // Modelos de dominio de sesión
 export { UserSession } from './models/user-session.model';
+export { TENANT_PERMISSION_CODES, roleHasPermission } from './models/tenant-permission.model';
+export type { TenantPermissionCode } from './models/tenant-permission.model';
 
 // Servicios de autenticación y coordinación de sesión
 export { AuthService } from './services/auth.service';

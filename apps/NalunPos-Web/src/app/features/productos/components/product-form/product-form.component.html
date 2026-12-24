@@ -187,8 +187,8 @@
     ></textarea>
   </div>
 
-  <!-- Stock inicial (solo creación) -->
-  @if (!isEditing()) {
+  <!-- Stock inicial (solo creación y con permiso Inventory.AdjustStock) -->
+  @if (canRegisterInitialStock()) {
     <div class="rounded-2xl border border-sky-bright/60 bg-sky-soft/40 px-4 py-3 space-y-2">
       <div class="flex items-center justify-between gap-4">
         <label for="product-initial-stock" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">

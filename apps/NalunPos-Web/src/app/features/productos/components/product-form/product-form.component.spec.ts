@@ -1,22 +1,30 @@
 import '@angular/compiler';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
+import type { AuthResponse } from '@nalunpos/shared/auth';
+import { APP_ALLOWED_ROLES, AuthService, TENANT_ROLES } from '@nalunpos/shared/auth';
 import type { CategoryDto, ProductDto } from '@nalunpos/shared/data-access';
 import {
   APP_CONFIG,
+  BASE_CURRENCY_UNAVAILABLE,
   CategoryApiService,
   ProductApiService,
   TenantSettingsApiService,
+  errorInterceptor,
 } from '@nalunpos/shared/data-access';
-import { ProductFormComponent } from './product-form.component';
+import { PRODUCT_INITIAL_STOCK_FORBIDDEN_MESSAGE } from '../../utils/product-error.mapper';
+import { ProductFormComponent, type ProductDialogData } from './product-form.component';
 
 describe('ProductFormComponent', () => {
   let httpTesting: HttpTestingController;
+  let dialogData: ProductDialogData;
   const close = vi.fn();
+  const routerMock = { navigate: vi.fn().mockResolvedValue(true) };
 
   const category: CategoryDto = {
     id: 'cat-1',
@@ -45,13 +53,17 @@ describe('ProductFormComponent', () => {
   };
 
   beforeEach(() => {
+    dialogData = { categories: [] };
+    close.mockReset();
+    routerMock.navigate.mockClear();
+
     TestBed.configureTestingModule({
       imports: [ProductFormComponent, MatSnackBarModule],
       providers: [
         ProductApiService,
         CategoryApiService,
         TenantSettingsApiService,
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         {
           provide: APP_CONFIG,
@@ -61,10 +73,14 @@ describe('ProductFormComponent', () => {
             production: false,
           },
         },
-        { provide: MAT_DIALOG_DATA, useValue: { categories: [] } },
+        { provide: APP_ALLOWED_ROLES, useValue: TENANT_ROLES },
+        { provide: Router, useValue: routerMock },
+        { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: MatDialogRef, useValue: { close } },
       ],
     });
+
+    httpTesting = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
@@ -72,24 +88,51 @@ describe('ProductFormComponent', () => {
     close.mockReset();
   });
 
-  function createComponent(data: {
-    categories: CategoryDto[];
-  }): ComponentFixture<ProductFormComponent> {
-    TestBed.overrideProvider(MAT_DIALOG_DATA, { useValue: data });
-    httpTesting = TestBed.inject(HttpTestingController);
+  function setDialogData(data: ProductDialogData): void {
+    dialogData.categories = data.categories;
+    dialogData.product = data.product;
+  }
+
+  function loginAs(role: 'TenantAdmin' | 'Cajero', tenantId = 'tenant-1'): void {
+    const authService = TestBed.inject(AuthService);
+    authService
+      .login({ email: `${role.toLowerCase()}@empresa.com`, password: 'Password123!' })
+      .subscribe();
+
+    const loginRequest = httpTesting.expectOne('https://api.nalunpos.com/api/v1/auth/login');
+    const response: AuthResponse = {
+      token: 'jwt-token',
+      userId: '01950000-0000-7000-8000-000000000011',
+      roleId: '01950000-0000-7000-8000-000000000012',
+      role,
+      email: `${role.toLowerCase()}@empresa.com`,
+      fullName: 'Usuario Prueba',
+      tenantId,
+      expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    };
+    loginRequest.flush(response);
+  }
+
+  function createComponent(): ComponentFixture<ProductFormComponent> {
     return TestBed.createComponent(ProductFormComponent);
   }
 
-  it('crea un producto con unidad, marca y stock inicial en un único POST sin currency', async () => {
-    const fixture = createComponent({ categories: [category] });
-    const component = fixture.componentInstance;
-
+  function flushTenantSettings(baseCurrency: string): void {
     const settingsRequest = httpTesting.expectOne(
       (req) =>
         req.method === 'GET' && req.url === 'https://api.nalunpos.com/api/v1/tenant-settings',
     );
-    settingsRequest.flush({ baseCurrency: 'MXN' });
+    settingsRequest.flush({ baseCurrency });
+  }
 
+  it('crea un producto con unidad, marca y stock inicial en un único POST sin currency', async () => {
+    setDialogData({ categories: [category] });
+    loginAs('TenantAdmin');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('MXN');
+
+    expect(component['canRegisterInitialStock']()).toBe(true);
     component['formModel'].set({
       name: 'Café molido',
       sku: '',
@@ -123,9 +166,167 @@ describe('ProductFormComponent', () => {
     });
     expect(request?.request.body).not.toHaveProperty('currency');
     expect(request?.request.body).not.toHaveProperty('sku');
+    expect(component['canRegisterInitialStock']()).toBe(true);
+    expect(component['baseCurrency']()).toBe('MXN');
 
     request?.flush(createdProduct);
 
     expect(close).toHaveBeenCalledWith(true);
+  });
+
+  it('actualiza el precio por PATCH /price sin enviar currency', async () => {
+    setDialogData({ categories: [category], product: createdProduct });
+    loginAs('TenantAdmin');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('PEN');
+
+    component['formModel'].set({
+      name: 'Café molido',
+      sku: createdProduct.sku ?? '',
+      categoryId: category.id,
+      priceAmount: 12.5,
+      description: '',
+      barcode: '',
+      costAmount: 0,
+      brand: 'Café Andino',
+      unitOfMeasure: 'Kg',
+      initialStock: 0,
+    });
+
+    await component['onSubmit']();
+
+    const updateRequest = httpTesting.expectOne(
+      (req) =>
+        req.method === 'PATCH' &&
+        req.url === `https://api.nalunpos.com/api/v1/products/${createdProduct.id}`,
+    );
+    expect(updateRequest.request.body).toEqual({
+      name: 'Café molido',
+      categoryId: category.id,
+      description: null,
+      barcode: null,
+      brand: 'Café Andino',
+    });
+    updateRequest.flush(createdProduct);
+
+    const priceRequest = httpTesting.expectOne(
+      (req) =>
+        req.method === 'PATCH' &&
+        req.url === `https://api.nalunpos.com/api/v1/products/${createdProduct.id}/price`,
+    );
+    expect(priceRequest.request.body).toEqual({ priceAmount: 12.5 });
+    expect(priceRequest.request.body).not.toHaveProperty('currency');
+    priceRequest.flush({ ...createdProduct, priceAmount: 12.5, currency: 'PEN' });
+
+    expect(close).toHaveBeenCalledWith(true);
+  });
+
+  it('oculta y omite el stock inicial cuando el rol no tiene Inventory.AdjustStock', async () => {
+    setDialogData({ categories: [category] });
+    loginAs('Cajero');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('MXN');
+
+    component['formModel'].set({
+      name: 'Café molido',
+      sku: '',
+      categoryId: category.id,
+      priceAmount: 10,
+      description: '',
+      barcode: '',
+      costAmount: 0,
+      brand: 'Café Andino',
+      unitOfMeasure: 'Kg',
+      initialStock: 25,
+    });
+
+    await component['onSubmit']();
+
+    const request = httpTesting.expectOne('https://api.nalunpos.com/api/v1/products');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).not.toHaveProperty('initialStock');
+    expect(component['canRegisterInitialStock']()).toBe(false);
+    request.flush(createdProduct);
+
+    expect(close).toHaveBeenCalledWith(true);
+  });
+
+  it('traduce Product.InitialStockForbidden a un mensaje accionable', async () => {
+    setDialogData({ categories: [category] });
+    loginAs('TenantAdmin');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('MXN');
+
+    component['formModel'].set({
+      name: 'Café molido',
+      sku: '',
+      categoryId: category.id,
+      priceAmount: 10,
+      description: '',
+      barcode: '',
+      costAmount: 0,
+      brand: 'Café Andino',
+      unitOfMeasure: 'Kg',
+      initialStock: 25,
+    });
+
+    await component['onSubmit']();
+
+    const request = httpTesting.expectOne('https://api.nalunpos.com/api/v1/products');
+    request.flush(
+      {
+        type: 'https://api.nalunpos.com/problems/initial-stock-forbidden',
+        title: 'Forbidden',
+        status: 403,
+        detail: 'Missing Inventory.AdjustStock permission.',
+        code: 'Product.InitialStockForbidden',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    expect(component['errorMessage']()).toBe(PRODUCT_INITIAL_STOCK_FORBIDDEN_MESSAGE);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it('reintenta cargar la configuración del tenant tras un fallo de carga', () => {
+    setDialogData({ categories: [category] });
+    loginAs('TenantAdmin');
+
+    const firstFixture = createComponent();
+    const firstComponent = firstFixture.componentInstance;
+    const failedRequest = httpTesting.expectOne('https://api.nalunpos.com/api/v1/tenant-settings');
+    failedRequest.flush({}, { status: 500, statusText: 'Server Error' });
+
+    expect(firstComponent['baseCurrency']()).toBe(BASE_CURRENCY_UNAVAILABLE);
+
+    const secondFixture = createComponent();
+    const secondComponent = secondFixture.componentInstance;
+    flushTenantSettings('USD');
+
+    expect(secondComponent['baseCurrency']()).toBe('USD');
+  });
+
+  it('invalida la configuración del tenant al cerrar sesión y recarga con la nueva sesión', () => {
+    setDialogData({ categories: [category] });
+    loginAs('TenantAdmin', 'tenant-1');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('PEN');
+    expect(component['baseCurrency']()).toBe('PEN');
+
+    const authService = TestBed.inject(AuthService);
+    authService.logout();
+    httpTesting.expectOne('https://api.nalunpos.com/api/v1/auth/logout').flush(null);
+    expect(component['baseCurrency']()).toBe(BASE_CURRENCY_UNAVAILABLE);
+
+    loginAs('Cajero', 'tenant-2');
+    const secondFixture = createComponent();
+    const secondComponent = secondFixture.componentInstance;
+    flushTenantSettings('USD');
+
+    expect(secondComponent['baseCurrency']()).toBe('USD');
   });
 });
