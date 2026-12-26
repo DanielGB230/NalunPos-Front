@@ -17,6 +17,7 @@ import type {
   AppError,
   CategoryDto,
   CategorySummaryDto,
+  PagedResult,
   ProductDto,
   ProductSummaryDto,
 } from '@nalunpos/shared/data-access';
@@ -36,7 +37,20 @@ import {
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
-import { EMPTY, catchError, expand, of, reduce } from 'rxjs';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  debounceTime,
+  expand,
+  map,
+  merge,
+  of,
+  reduce,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { ProductFormComponent } from '../../components/product-form/product-form.component';
 import {
   PRODUCT_STATUSES,
@@ -52,9 +66,16 @@ interface ProductRow {
   categoryName: string;
 }
 
+/** Resultado interno de una carga del listado, incluido el error tipado. */
+interface ProductListLoadOutcome {
+  result: PagedResult<ProductDto> | null;
+  error: AppError | null;
+}
+
 const ALL_FILTER_VALUE = 'all' as const;
 const STATUS_SECTION = 'Estado';
 const CATEGORY_SECTION = 'Categoría';
+const SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-product-list',
@@ -80,6 +101,12 @@ export class ProductListComponent implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationDialogService);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Dispara recargas inmediatas: filtros, paginación, aplicar/sincronizar y refrescos CRUD. */
+  private readonly reloadTrigger$ = new Subject<void>();
+
+  /** Búsqueda con debounce; converge en el mismo flujo reactivo del listado. */
+  private readonly searchTrigger$ = new Subject<void>();
 
   protected readonly displayedColumns: string[] = [
     'product',
@@ -264,8 +291,61 @@ export class ProductListComponent implements OnInit {
   ngOnInit(): void {
     this.loadSummary();
     this.loadCategoriesSummary();
-    this.loadProducts();
+    this.setupProductsStream();
     this.loadCategories();
+  }
+
+  /**
+   * Único flujo reactivo del listado: filtros, paginación y recargas entran sin
+   * debounce; la búsqueda entra con debounce. `switchMap` cancela la petición
+   * anterior y el `catchError` interno mantiene vivo el flujo tras un error.
+   */
+  private setupProductsStream(): void {
+    merge(
+      this.reloadTrigger$.pipe(startWith(undefined)),
+      this.searchTrigger$.pipe(debounceTime(SEARCH_DEBOUNCE_MS)),
+    )
+      .pipe(
+        tap(() => {
+          this.isLoading.set(true);
+          this.errorMessage.set(null);
+        }),
+        switchMap(() => {
+          const filter = this.selectedStatusFilter();
+          const isActive = filter === 'Active' ? true : filter === 'Inactive' ? false : undefined;
+          const categoryFilter = this.selectedCategoryId();
+          const categoryId = categoryFilter === ALL_FILTER_VALUE ? undefined : categoryFilter;
+
+          return this.productApiService
+            .getProducts(
+              this.pageIndex() + 1,
+              this.pageSize(),
+              this.searchTerm(),
+              categoryId,
+              isActive,
+            )
+            .pipe(
+              map((result): ProductListLoadOutcome => ({ result, error: null })),
+              catchError((error: AppError) => of<ProductListLoadOutcome>({ result: null, error })),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ result, error }: ProductListLoadOutcome) => {
+        this.isLoading.set(false);
+
+        if (error) {
+          const message = error.message || 'No se pudieron cargar los productos del tenant activo.';
+          this.errorMessage.set(message);
+          this.notification.error('Error al conectar con el servidor.', 'Error de carga');
+          return;
+        }
+
+        if (result) {
+          this.products.set(result.items);
+          this.totalCount.set(result.totalCount);
+        }
+      });
   }
 
   /**
@@ -307,30 +387,7 @@ export class ProductListComponent implements OnInit {
   }
 
   protected loadProducts(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    const filter = this.selectedStatusFilter();
-    const isActive = filter === 'Active' ? true : filter === 'Inactive' ? false : undefined;
-    const categoryFilter = this.selectedCategoryId();
-    const categoryId = categoryFilter === ALL_FILTER_VALUE ? undefined : categoryFilter;
-
-    this.productApiService
-      .getProducts(this.pageIndex() + 1, this.pageSize(), this.searchTerm(), categoryId, isActive)
-      .subscribe({
-        next: (result) => {
-          this.products.set(result.items);
-          this.totalCount.set(result.totalCount);
-          this.isLoading.set(false);
-        },
-        error: (error: AppError) => {
-          this.isLoading.set(false);
-          this.errorMessage.set(
-            error.message || 'No se pudieron cargar los productos del tenant activo.',
-          );
-          this.notification.error('Error al conectar con el servidor.', 'Error de carga');
-        },
-      });
+    this.reloadTrigger$.next();
   }
 
   protected loadCategories(): void {
@@ -355,7 +412,7 @@ export class ProductListComponent implements OnInit {
   protected onSearchChange(term: string): void {
     this.searchTerm.set(term);
     this.pageIndex.set(0);
-    this.loadProducts();
+    this.searchTrigger$.next();
   }
 
   protected onPageChange(event: PageEvent): void {

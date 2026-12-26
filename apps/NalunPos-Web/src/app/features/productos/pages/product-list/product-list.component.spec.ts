@@ -73,8 +73,15 @@ describe('ProductListComponent', () => {
     isActive: false,
   };
 
+  const rejectedProduct: ProductDto = {
+    ...inactiveProduct,
+    id: 'prd-3',
+    name: 'Producto descartado',
+  };
+
   const products: ProductDto[] = [activeProduct, inactiveProduct];
   const categories: CategoryDto[] = [category];
+  const searchDebounceMs = 300;
 
   const pagedResult: PagedResult<ProductDto> = {
     items: products,
@@ -127,7 +134,10 @@ describe('ProductListComponent', () => {
     httpTesting = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpTesting.verify());
+  afterEach(() => {
+    vi.useRealTimers();
+    httpTesting.verify();
+  });
 
   function expectProductsSummaryRequest() {
     return httpTesting.expectOne(
@@ -373,7 +383,9 @@ describe('ProductListComponent', () => {
         params.get('categoryId') === secondCategory.id && params.get('isActive') === 'false',
     ).flush(pagedResult);
 
+    vi.useFakeTimers();
     component['onSearchChange']('café');
+    vi.advanceTimersByTime(searchDebounceMs);
     const combinedRequest = expectProductsRequest(
       (params) =>
         params.get('searchTerm') === 'café' &&
@@ -409,5 +421,69 @@ describe('ProductListComponent', () => {
         !params.has('isActive'),
     );
     clearedRequest.flush(pagedResult);
+  });
+
+  it('al cambiar la búsqueda dos veces cancela la petición anterior y muestra solo el último resultado', () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    const component = fixture.componentInstance;
+
+    vi.useFakeTimers();
+
+    component['onSearchChange']('ca');
+    vi.advanceTimersByTime(searchDebounceMs);
+    const firstSearchRequest = expectProductsRequest((params) => params.get('searchTerm') === 'ca');
+
+    // La segunda búsqueda se dispara antes de que responda la primera.
+    component['onSearchChange']('café');
+    vi.advanceTimersByTime(searchDebounceMs);
+    const lastSearchRequest = expectProductsRequest(
+      (params) => params.get('searchTerm') === 'café',
+    );
+
+    expect(firstSearchRequest.cancelled).toBe(true);
+    expect(notifications.error).not.toHaveBeenCalled();
+
+    const lastResult: PagedResult<ProductDto> = {
+      items: [inactiveProduct],
+      pageNumber: 1,
+      pageSize: 10,
+      totalCount: 1,
+      totalPages: 1,
+      hasPreviousPage: false,
+      hasNextPage: false,
+    };
+    lastSearchRequest.flush(lastResult);
+
+    expect(component['products']()).toEqual(lastResult.items);
+    expect(component['totalCount']()).toBe(lastResult.totalCount);
+    expect(component['products']()).not.toContain(activeProduct);
+    expect(component['products']()).not.toContain(rejectedProduct);
+    expect(component['isLoading']()).toBe(false);
+  });
+
+  it('un error del listado no deja muerto el flujo reactivo', () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    const component = fixture.componentInstance;
+
+    component['setStatusFilter']('Inactive');
+    expectProductsRequest((params) => params.get('isActive') === 'false').flush(
+      { title: 'Error', detail: 'Fallo de prueba', status: 500 },
+      { status: 500, statusText: 'Server Error' },
+    );
+
+    expect(component['isLoading']()).toBe(false);
+    expect(component['errorMessage']()).toBeTruthy();
+    expect(notifications.error).toHaveBeenCalledTimes(1);
+
+    component['setStatusFilter']('Active');
+    expectProductsRequest((params) => params.get('isActive') === 'true').flush(pagedResult);
+
+    expect(component['isLoading']()).toBe(false);
+    expect(component['errorMessage']()).toBeNull();
+    expect(component['products']()).toEqual(products);
   });
 });
