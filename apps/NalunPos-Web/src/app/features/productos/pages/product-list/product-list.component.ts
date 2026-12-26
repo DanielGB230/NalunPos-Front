@@ -1,11 +1,25 @@
 import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import type { PageEvent } from '@angular/material/paginator';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
 import { AppDatePipe, AppNumberPipe } from '@nalunpos/shared/util';
-import type { AppError, CategoryDto, ProductDto } from '@nalunpos/shared/data-access';
+import type {
+  AppError,
+  CategoryDto,
+  CategorySummaryDto,
+  ProductDto,
+  ProductSummaryDto,
+} from '@nalunpos/shared/data-access';
 import { CategoryApiService, ProductApiService } from '@nalunpos/shared/data-access';
 import type {
   FilterDrawerConfig,
@@ -22,7 +36,16 @@ import {
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
+import { catchError, of } from 'rxjs';
 import { ProductFormComponent } from '../../components/product-form/product-form.component';
+import {
+  PRODUCT_STATUSES,
+  PRODUCT_STATUS_LABELS,
+  toProductSummaryCounters,
+  type ProductStatus,
+  type ProductStatusFilter,
+  type ProductSummaryCounters,
+} from '../../models/product-list.model';
 
 interface ProductRow {
   product: ProductDto;
@@ -52,6 +75,7 @@ export class ProductListComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationDialogService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly displayedColumns: string[] = [
     'product',
@@ -65,6 +89,10 @@ export class ProductListComponent implements OnInit {
   // ── Estado reactivo (Signal-First) ──
   protected readonly products = signal<ProductDto[]>([]);
   protected readonly categories = signal<CategoryDto[]>([]);
+  /** Contadores de productos del tenant (independientes de la página y filtros). */
+  protected readonly summary = signal<ProductSummaryCounters | null>(null);
+  /** Total de categorías del tenant según `GET /categories/summary`. */
+  protected readonly categoriesSummary = signal<number | null>(null);
   protected readonly totalCount = signal(0);
   protected readonly pageSize = signal(10);
   protected readonly pageIndex = signal(0);
@@ -72,7 +100,8 @@ export class ProductListComponent implements OnInit {
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
-  protected readonly selectedStatusFilter = signal<'all' | 'Active' | 'Inactive'>('all');
+  protected readonly statusLabels = PRODUCT_STATUS_LABELS;
+  protected readonly selectedStatusFilter = signal<ProductStatusFilter>('all');
   protected readonly showAdvancedFilters = signal(false);
 
   // ── Derivados ──
@@ -91,13 +120,6 @@ export class ProductListComponent implements OnInit {
     })),
   );
 
-  protected readonly activeCount = computed(
-    () => this.products().filter((product) => product.isActive).length,
-  );
-  protected readonly inactiveCount = computed(
-    () => this.products().filter((product) => !product.isActive).length,
-  );
-
   // ── Configuración del Hero (estática) ──
   protected readonly heroConfig: PageHeroConfig = {
     badge: 'CATÁLOGO DE PRODUCTOS • POS OPERATIVO',
@@ -112,57 +134,81 @@ export class ProductListComponent implements OnInit {
     secondaryAction: { label: 'Exportar' },
   };
 
-  // ── Métricas (reactivas sobre signals) ──
-  protected readonly metricsCards = computed<MetricCardConfig[]>(() => [
-    {
-      label: 'Total Productos',
-      value: this.totalCount(),
-      badge: 'En catálogo',
-      badgeHasArrow: true,
-      topIndicator: this.totalCount(),
-      progressPercent: 85,
-      colorVariant: 'purple',
-    },
-    {
-      label: 'Productos Activos',
-      value: this.activeCount(),
-      badge: 'En POS',
-      topIndicator: '✓',
-      topIndicatorIsCheck: true,
-      progressPercent:
-        this.products().length > 0
-          ? Math.round((this.activeCount() / this.products().length) * 100)
-          : 0,
-      colorVariant: 'blue',
-    },
-    {
-      label: 'Inactivos / Borrador',
-      value: this.inactiveCount(),
-      badge: 'Sin publicar',
-      badgeHasPing: true,
-      topIndicator: this.inactiveCount(),
-      progressPercent:
-        this.products().length > 0
-          ? Math.round((this.inactiveCount() / this.products().length) * 100)
-          : 0,
-      colorVariant: 'orchid',
-    },
-    {
-      label: 'Categorías Disponibles',
-      value: this.categories().length,
-      badge: 'Clasificación',
-      topIndicator: 'CAT',
-      progressPercent: 100,
-      colorVariant: 'cobalt',
-    },
-  ]);
+  // ── Métricas: solo datos reales de los summaries; "—" si la consulta falla ──
+  protected readonly metricsCards = computed<MetricCardConfig[]>(() => {
+    const summary = this.summary();
+    const total = summary?.total;
+    const categoriesTotal = this.categoriesSummary();
+    const share = (part: number | undefined): number => {
+      if (summary === null || total === undefined || total === 0 || part === undefined) {
+        return 0;
+      }
+      return Math.round((part / total) * 100);
+    };
 
-  // ── Tabs de filtro rápido ──
-  protected readonly filterTabs = computed<QuickFilterTab[]>(() => [
-    { key: 'all', label: `Todos (${this.totalCount()})`, colorVariant: 'default' },
-    { key: 'Active', label: `Activos (${this.activeCount()})`, colorVariant: 'blue' },
-    { key: 'Inactive', label: `Inactivos (${this.inactiveCount()})`, colorVariant: 'orchid' },
-  ]);
+    return [
+      {
+        label: 'Total Productos',
+        value: total ?? '—',
+        badge: 'En catálogo',
+        badgeHasArrow: true,
+        topIndicator: total ?? '—',
+        progressPercent: summary ? 100 : 0,
+        colorVariant: 'purple',
+      },
+      {
+        label: 'Productos Activos',
+        value: summary?.active ?? '—',
+        badge: 'En POS',
+        topIndicator: summary ? `${share(summary.active)}%` : '—',
+        progressPercent: share(summary?.active),
+        colorVariant: 'blue',
+      },
+      {
+        label: 'Inactivos / Borrador',
+        value: summary?.inactive ?? '—',
+        badge: 'Sin publicar',
+        badgeHasPing: (summary?.inactive ?? 0) > 0,
+        topIndicator: summary ? `${share(summary.inactive)}%` : '—',
+        progressPercent: share(summary?.inactive),
+        colorVariant: 'orchid',
+      },
+      {
+        label: 'Categorías Disponibles',
+        value: categoriesTotal ?? '—',
+        badge: 'Clasificación',
+        topIndicator: categoriesTotal === null ? '—' : 'CAT',
+        progressPercent: categoriesTotal === null ? 0 : 100,
+        colorVariant: 'cobalt',
+      },
+    ];
+  });
+
+  // ── Tabs de filtro rápido con contadores reales del summary ──
+  protected readonly filterTabs = computed<QuickFilterTab[]>(() => {
+    const summary = this.summary();
+    const count = (value: number | undefined): string =>
+      summary === null || value === undefined ? '—' : String(value);
+
+    return [
+      {
+        key: 'all',
+        label: `Todos (${count(summary?.total)})`,
+        colorVariant: 'default',
+      },
+      {
+        key: 'Active',
+        label: `${this.statusLabels.Active} (${count(summary?.active)})`,
+        colorVariant: 'blue',
+      },
+      {
+        key: 'Inactive',
+        label: `${this.statusLabels.Inactive} (${count(summary?.inactive)})`,
+        colorVariant: 'orchid',
+        hasPing: (summary?.inactive ?? 0) > 0,
+      },
+    ];
+  });
 
   // ── Drawer de filtros avanzados (estático) ──
   protected readonly drawerConfig: FilterDrawerConfig = {
@@ -191,8 +237,48 @@ export class ProductListComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    this.loadSummary();
+    this.loadCategoriesSummary();
     this.loadProducts();
     this.loadCategories();
+  }
+
+  /**
+   * Carga los contadores agregados de productos. Si falla, las tarjetas y tabs
+   * muestran "—": nunca se rellenan con números calculados desde la página.
+   */
+  private loadSummary(): void {
+    this.productApiService
+      .getProductsSummary()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((summary: ProductSummaryDto | null) =>
+        this.summary.set(summary === null ? null : toProductSummaryCounters(summary)),
+      );
+  }
+
+  /**
+   * Carga la tarjeta de categorías disponibles con `GET /categories/summary`.
+   * Usa el TOTAL del tenant (activas + inactivas), no solo las activas.
+   */
+  private loadCategoriesSummary(): void {
+    this.categoryApiService
+      .getCategoriesSummary()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((summary: CategorySummaryDto | null) =>
+        this.categoriesSummary.set(summary === null ? null : Number(summary.total)),
+      );
+  }
+
+  /** Recarga listado y contadores tras crear, editar o cambiar el estado de un producto. */
+  private refreshProductsAndSummary(): void {
+    this.loadSummary();
+    this.loadProducts();
   }
 
   protected loadProducts(): void {
@@ -240,7 +326,10 @@ export class ProductListComponent implements OnInit {
   }
 
   protected setStatusFilter(filter: string): void {
-    this.selectedStatusFilter.set(filter as 'all' | 'Active' | 'Inactive');
+    if (filter !== 'all' && !PRODUCT_STATUSES.includes(filter as ProductStatus)) {
+      return;
+    }
+    this.selectedStatusFilter.set(filter as ProductStatusFilter);
     this.pageIndex.set(0);
     this.loadProducts();
   }
@@ -258,7 +347,7 @@ export class ProductListComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe((saved) => {
-      if (saved) this.loadProducts();
+      if (saved) this.refreshProductsAndSummary();
     });
   }
 
@@ -283,7 +372,7 @@ export class ProductListComponent implements OnInit {
               `El producto "${product.name}" fue ${newStatus ? 'activado' : 'desactivado'} correctamente.`,
               'Éxito',
             );
-            this.loadProducts();
+            this.refreshProductsAndSummary();
           },
           error: (error: AppError) => {
             this.notification.error(error.message, 'Error');

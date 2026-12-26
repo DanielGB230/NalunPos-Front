@@ -6,6 +6,7 @@ import type { PagedResult } from '../interfaces/paged-result.interface';
 import type {
   CreateProductRequest,
   ProductDto,
+  ProductSummaryDto,
   UpdateProductPriceRequest,
   UpdateProductRequest,
 } from '../models/product.model';
@@ -43,6 +44,10 @@ export class ProductApiService {
     }
 
     return this.http.get<PagedResult<ProductDto>>(this.endpoint, { params });
+  }
+
+  getProductsSummary(): Observable<ProductSummaryDto> {
+    return this.http.get<ProductSummaryDto>(`${this.endpoint}/summary`);
   }
 
   getProductById(id: string): Observable<ProductDto> {
