@@ -36,7 +36,7 @@ import {
   PageHeroCardComponent,
   QuickFilterBarComponent,
 } from '@nalunpos/shared/ui';
-import { catchError, of } from 'rxjs';
+import { EMPTY, catchError, expand, of, reduce } from 'rxjs';
 import { ProductFormComponent } from '../../components/product-form/product-form.component';
 import {
   PRODUCT_STATUSES,
@@ -51,6 +51,10 @@ interface ProductRow {
   product: ProductDto;
   categoryName: string;
 }
+
+const ALL_FILTER_VALUE = 'all' as const;
+const STATUS_SECTION = 'Estado';
+const CATEGORY_SECTION = 'Categoría';
 
 @Component({
   selector: 'app-product-list',
@@ -101,8 +105,21 @@ export class ProductListComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly statusLabels = PRODUCT_STATUS_LABELS;
-  protected readonly selectedStatusFilter = signal<ProductStatusFilter>('all');
+  protected readonly selectedStatusFilter = signal<ProductStatusFilter>(ALL_FILTER_VALUE);
+  protected readonly selectedCategoryId = signal<string>(ALL_FILTER_VALUE);
   protected readonly showAdvancedFilters = signal(false);
+
+  /**
+   * Número real de filtros activos que muestra la barra rápida. Cuenta búsqueda,
+   * estado y categoría; nunca es una cifra fija.
+   */
+  protected readonly activeFilterCount = computed(() => {
+    let count = 0;
+    if (this.searchTerm().trim().length > 0) count += 1;
+    if (this.selectedStatusFilter() !== ALL_FILTER_VALUE) count += 1;
+    if (this.selectedCategoryId() !== ALL_FILTER_VALUE) count += 1;
+    return count;
+  });
 
   // ── Derivados ──
   private readonly categoryNames = computed(() => {
@@ -210,31 +227,39 @@ export class ProductListComponent implements OnInit {
     ];
   });
 
-  // ── Drawer de filtros avanzados (estático) ──
-  protected readonly drawerConfig: FilterDrawerConfig = {
+  // ── Drawer de filtros avanzados: estado + categoría (todo server-side) ──
+  protected readonly drawerConfig = computed<FilterDrawerConfig>(() => ({
     title: 'Filtros Avanzados',
     sections: [
       {
-        label: 'Estado Comercial',
-        type: 'checkboxes',
-        note: 'Selección múltiple',
-        options: [
-          { label: 'Todos', value: 'all', checked: true },
-          { label: 'Activos', value: 'Active', checked: true, colorVariant: 'blue' },
-          { label: 'Inactivos', value: 'Inactive', colorVariant: 'orchid' },
+        label: STATUS_SECTION,
+        type: 'select',
+        selectOptions: [
+          { label: 'Todos los estados', value: ALL_FILTER_VALUE },
+          ...PRODUCT_STATUSES.map((status) => ({
+            label: this.statusLabels[status],
+            value: status,
+          })),
         ],
       },
       {
-        label: 'Ordenar Por',
+        label: CATEGORY_SECTION,
         type: 'select',
         selectOptions: [
-          { label: 'Nombre (A-Z)', value: 'name' },
-          { label: 'Fecha de Creación (Más reciente)', value: 'date-desc', selected: true },
-          { label: 'Fecha de Creación (Más antigua)', value: 'date-asc' },
+          { label: 'Todas', value: ALL_FILTER_VALUE },
+          ...this.categories().map((category) => ({
+            label: category.name,
+            value: category.id,
+          })),
         ],
       },
     ],
-  };
+  }));
+
+  protected readonly drawerSelectValues = computed<Readonly<Record<string, string>>>(() => ({
+    [STATUS_SECTION]: this.selectedStatusFilter(),
+    [CATEGORY_SECTION]: this.selectedCategoryId(),
+  }));
 
   ngOnInit(): void {
     this.loadSummary();
@@ -287,9 +312,11 @@ export class ProductListComponent implements OnInit {
 
     const filter = this.selectedStatusFilter();
     const isActive = filter === 'Active' ? true : filter === 'Inactive' ? false : undefined;
+    const categoryFilter = this.selectedCategoryId();
+    const categoryId = categoryFilter === ALL_FILTER_VALUE ? undefined : categoryFilter;
 
     this.productApiService
-      .getProducts(this.pageIndex() + 1, this.pageSize(), this.searchTerm(), undefined, isActive)
+      .getProducts(this.pageIndex() + 1, this.pageSize(), this.searchTerm(), categoryId, isActive)
       .subscribe({
         next: (result) => {
           this.products.set(result.items);
@@ -307,10 +334,22 @@ export class ProductListComponent implements OnInit {
   }
 
   protected loadCategories(): void {
-    this.categoryApiService.getCategories({ PageNumber: 1, PageSize: 100 }).subscribe({
-      next: (result) => this.categories.set(result.items),
-      error: () => this.categories.set([]),
-    });
+    this.categoryApiService
+      .getCategories({ PageNumber: 1, PageSize: 100 })
+      .pipe(
+        expand((result) =>
+          result.pageNumber < result.totalPages
+            ? this.categoryApiService.getCategories({
+                PageNumber: result.pageNumber + 1,
+                PageSize: 100,
+              })
+            : EMPTY,
+        ),
+        reduce((all, result) => [...all, ...result.items], [] as CategoryDto[]),
+        catchError(() => of<CategoryDto[]>([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((categories: CategoryDto[]) => this.categories.set(categories));
   }
 
   protected onSearchChange(term: string): void {
@@ -326,12 +365,40 @@ export class ProductListComponent implements OnInit {
   }
 
   protected setStatusFilter(filter: string): void {
-    if (filter !== 'all' && !PRODUCT_STATUSES.includes(filter as ProductStatus)) {
+    if (filter !== ALL_FILTER_VALUE && !PRODUCT_STATUSES.includes(filter as ProductStatus)) {
       return;
     }
     this.selectedStatusFilter.set(filter as ProductStatusFilter);
     this.pageIndex.set(0);
     this.loadProducts();
+  }
+
+  protected setCategoryFilter(categoryId: string): void {
+    if (
+      categoryId !== ALL_FILTER_VALUE &&
+      !this.categories().some((category) => category.id === categoryId)
+    ) {
+      return;
+    }
+    this.selectedCategoryId.set(categoryId);
+    this.pageIndex.set(0);
+    this.loadProducts();
+  }
+
+  protected clearFilters(): void {
+    this.searchTerm.set('');
+    this.selectedStatusFilter.set(ALL_FILTER_VALUE);
+    this.selectedCategoryId.set(ALL_FILTER_VALUE);
+    this.pageIndex.set(0);
+    this.loadProducts();
+  }
+
+  protected onDrawerSelectChange(event: { section: string; value: string }): void {
+    if (event.section === STATUS_SECTION) {
+      this.setStatusFilter(event.value);
+    } else if (event.section === CATEGORY_SECTION) {
+      this.setCategoryFilter(event.value);
+    }
   }
 
   protected toggleAdvancedFilters(): void {

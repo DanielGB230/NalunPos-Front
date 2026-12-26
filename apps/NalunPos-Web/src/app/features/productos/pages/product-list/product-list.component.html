@@ -19,7 +19,7 @@
       [searchValue]="searchTerm()"
       searchPlaceholder="Buscar por nombre, SKU, código de barras o marca..."
       [showAdvancedFilters]="showAdvancedFilters()"
-      [activeFilterCount]="1"
+      [activeFilterCount]="activeFilterCount()"
       (filterChange)="setStatusFilter($event)"
       (searchChange)="onSearchChange($event)"
       (advancedToggle)="toggleAdvancedFilters()"
@@ -244,16 +244,22 @@
                     type="button"
                     (click)="onToggleStatus(row.product)"
                     class="p-2 rounded-xl text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
-                    [title]="row.product.isActive ? 'Desactivar Producto' : 'Activar Producto'"
+                    [title]="row.product.isActive ? 'Desactivar' : 'Activar'"
                   >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
-                      />
-                    </svg>
+                    @if (row.product.isActive) {
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"
+                        />
+                      </svg>
+                    } @else {
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                      </svg>
+                    }
                   </button>
                 </div>
               </td>
@@ -321,11 +327,13 @@
   <!-- Drawer de filtros: lib-advanced-filter-drawer (@nalunpos/shared/ui) -->
   <lib-advanced-filter-drawer
     [isOpen]="showAdvancedFilters()"
-    [config]="drawerConfig"
+    [config]="drawerConfig()"
     [resultCount]="totalCount()"
+    [selectValues]="drawerSelectValues()"
     resultLabel="Productos"
     (close)="toggleAdvancedFilters()"
     (apply)="loadProducts()"
-    (clear)="searchTerm.set('')"
+    (selectChange)="onDrawerSelectChange($event)"
+    (clear)="clearFilters()"
   />
 </div>

@@ -66,6 +66,13 @@ describe('ProductListComponent', () => {
     isActive: false,
   };
 
+  const secondCategory: CategoryDto = {
+    ...category,
+    id: 'cat-2',
+    name: 'Insumos',
+    isActive: false,
+  };
+
   const products: ProductDto[] = [activeProduct, inactiveProduct];
   const categories: CategoryDto[] = [category];
 
@@ -143,12 +150,12 @@ describe('ProductListComponent', () => {
     );
   }
 
-  function expectCategoriesListRequest() {
+  function expectCategoriesListRequest(pageNumber = 1) {
     return httpTesting.expectOne(
       (request) =>
         request.method === 'GET' &&
         request.url === categoriesUrl &&
-        request.params.get('pageNumber') === '1' &&
+        request.params.get('pageNumber') === String(pageNumber) &&
         request.params.get('pageSize') === '100',
     );
   }
@@ -272,5 +279,135 @@ describe('ProductListComponent', () => {
       'Activos (16)',
       'Inactivos (2)',
     ]);
+  });
+
+  it('el panel usa selects de Estado y Categoría sincronizados con las pestañas y envía isActive=false', () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    const component = fixture.componentInstance;
+
+    expect(component['drawerConfig']).toBeTypeOf('function');
+    const config = component['drawerConfig']();
+    expect(config.sections.map((section) => section.label)).toEqual(['Estado', 'Categoría']);
+    expect(config.sections.map((section) => section.type)).toEqual(['select', 'select']);
+
+    const [statusSection, categorySection] = config.sections;
+    expect(statusSection?.selectOptions?.map(({ label, value }) => ({ label, value }))).toEqual([
+      { label: 'Todos los estados', value: 'all' },
+      { label: 'Activos', value: 'Active' },
+      { label: 'Inactivos', value: 'Inactive' },
+    ]);
+    expect(categorySection?.selectOptions?.map(({ label, value }) => ({ label, value }))).toEqual([
+      { label: 'Todas', value: 'all' },
+      { label: 'Bebidas', value: 'cat-1' },
+    ]);
+    expect(config.sections.some((section) => section.label === 'Ordenar Por')).toBe(false);
+    expect(component['drawerSelectValues']()).toEqual({ Estado: 'all', Categoría: 'all' });
+
+    expect(component['onDrawerSelectChange']).toBeTypeOf('function');
+    component['onDrawerSelectChange']({ section: 'Estado', value: 'Inactive' });
+
+    expect(component['selectedStatusFilter']()).toBe('Inactive');
+    expect(component['drawerSelectValues']()).toEqual({ Estado: 'Inactive', Categoría: 'all' });
+    expect(component['activeFilterCount']()).toBe(1);
+
+    const inactiveRequest = expectProductsRequest(
+      (params) => params.get('isActive') === 'false' && params.get('pageNumber') === '1',
+    );
+    expect(inactiveRequest.request.params.has('categoryId')).toBe(false);
+    expect(inactiveRequest.request.params.has('searchTerm')).toBe(false);
+    inactiveRequest.flush(pagedResult);
+
+    // Desde las pestañas (quick-filter-bar) se refleja en el select del panel.
+    component['setStatusFilter']('Active');
+    expect(component['selectedStatusFilter']()).toBe('Active');
+    expect(component['drawerSelectValues']()).toEqual({ Estado: 'Active', Categoría: 'all' });
+    expect(component['activeFilterCount']()).toBe(1);
+
+    const activeRequest = expectProductsRequest((params) => params.get('isActive') === 'true');
+    activeRequest.flush(pagedResult);
+  });
+
+  it('combina búsqueda, categoría y estado en el mismo GET, carga todas las categorías y Limpiar todo vuelve a Todos', () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component['clearFilters']).toBeTypeOf('function');
+
+    expectProductsSummaryRequest().flush(productsSummary);
+    expectCategoriesSummaryRequest().flush(categorySummary);
+    expectProductsRequest().flush(pagedResult);
+    expectCategoriesListRequest(1).flush({
+      items: [category],
+      pageNumber: 1,
+      pageSize: 100,
+      totalCount: 2,
+      totalPages: 2,
+      hasPreviousPage: false,
+      hasNextPage: true,
+    });
+    expectCategoriesListRequest(2).flush({
+      items: [secondCategory],
+      pageNumber: 2,
+      pageSize: 100,
+      totalCount: 2,
+      totalPages: 2,
+      hasPreviousPage: true,
+      hasNextPage: false,
+    });
+    expect(component['categories']()).toEqual([category, secondCategory]);
+    expect(component['drawerConfig']().sections[1]?.selectOptions).toEqual([
+      { label: 'Todas', value: 'all' },
+      { label: 'Bebidas', value: 'cat-1' },
+      { label: 'Insumos', value: 'cat-2' },
+    ]);
+
+    component['onDrawerSelectChange']({ section: 'Estado', value: 'Inactive' });
+    expectProductsRequest((params) => params.get('isActive') === 'false').flush(pagedResult);
+
+    component['onDrawerSelectChange']({ section: 'Categoría', value: secondCategory.id });
+    expectProductsRequest(
+      (params) =>
+        params.get('categoryId') === secondCategory.id && params.get('isActive') === 'false',
+    ).flush(pagedResult);
+
+    component['onSearchChange']('café');
+    const combinedRequest = expectProductsRequest(
+      (params) =>
+        params.get('searchTerm') === 'café' &&
+        params.get('categoryId') === secondCategory.id &&
+        params.get('isActive') === 'false' &&
+        params.get('pageNumber') === '1',
+    );
+    combinedRequest.flush(pagedResult);
+    expect(component['activeFilterCount']()).toBe(3);
+
+    // Cambiar cualquier filtro vuelve a la página 1.
+    component['pageIndex'].set(2);
+    component['setCategoryFilter']('cat-1');
+    expect(component['pageIndex']()).toBe(0);
+    expectProductsRequest(
+      (params) => params.get('categoryId') === 'cat-1' && params.get('pageNumber') === '1',
+    ).flush(pagedResult);
+
+    component['pageIndex'].set(3);
+    component['clearFilters']();
+    expect(component['searchTerm']()).toBe('');
+    expect(component['selectedStatusFilter']()).toBe('all');
+    expect(component['selectedCategoryId']()).toBe('all');
+    expect(component['drawerSelectValues']()).toEqual({ Estado: 'all', Categoría: 'all' });
+    expect(component['activeFilterCount']()).toBe(0);
+    expect(component['pageIndex']()).toBe(0);
+
+    const clearedRequest = expectProductsRequest(
+      (params) =>
+        params.get('pageNumber') === '1' &&
+        !params.has('searchTerm') &&
+        !params.has('categoryId') &&
+        !params.has('isActive'),
+    );
+    clearedRequest.flush(pagedResult);
   });
 });
