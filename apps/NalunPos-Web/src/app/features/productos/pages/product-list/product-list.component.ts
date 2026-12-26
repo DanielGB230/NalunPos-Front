@@ -91,7 +91,7 @@ export class ProductListComponent implements OnInit {
   protected readonly categories = signal<CategoryDto[]>([]);
   /** Contadores de productos del tenant (independientes de la página y filtros). */
   protected readonly summary = signal<ProductSummaryCounters | null>(null);
-  /** Total de categorías del tenant según `GET /categories/summary`. */
+  /** Categorías activas del tenant según `GET /categories/summary` (`summary.active`). */
   protected readonly categoriesSummary = signal<number | null>(null);
   protected readonly totalCount = signal(0);
   protected readonly pageSize = signal(10);
@@ -138,7 +138,7 @@ export class ProductListComponent implements OnInit {
   protected readonly metricsCards = computed<MetricCardConfig[]>(() => {
     const summary = this.summary();
     const total = summary?.total;
-    const categoriesTotal = this.categoriesSummary();
+    const availableCategories = this.categoriesSummary();
     const share = (part: number | undefined): number => {
       if (summary === null || total === undefined || total === 0 || part === undefined) {
         return 0;
@@ -175,10 +175,10 @@ export class ProductListComponent implements OnInit {
       },
       {
         label: 'Categorías Disponibles',
-        value: categoriesTotal ?? '—',
+        value: availableCategories ?? '—',
         badge: 'Clasificación',
-        topIndicator: categoriesTotal === null ? '—' : 'CAT',
-        progressPercent: categoriesTotal === null ? 0 : 100,
+        topIndicator: availableCategories === null ? '—' : 'CAT',
+        progressPercent: availableCategories === null ? 0 : 100,
         colorVariant: 'cobalt',
       },
     ];
@@ -261,7 +261,7 @@ export class ProductListComponent implements OnInit {
 
   /**
    * Carga la tarjeta de categorías disponibles con `GET /categories/summary`.
-   * Usa el TOTAL del tenant (activas + inactivas), no solo las activas.
+   * Usa `summary.active` (categorías activas), no `summary.total`.
    */
   private loadCategoriesSummary(): void {
     this.categoryApiService
@@ -271,7 +271,7 @@ export class ProductListComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((summary: CategorySummaryDto | null) =>
-        this.categoriesSummary.set(summary === null ? null : Number(summary.total)),
+        this.categoriesSummary.set(summary === null ? null : Number(summary.active)),
       );
   }
 

@@ -179,7 +179,9 @@ describe('ProductListComponent', () => {
     expect(component['totalCount']()).toBe(pagedResult.totalCount);
 
     const cards = component['metricsCards']();
-    expect(cards.map((card) => card.value)).toEqual([17, 16, 1, 9]);
+    // Categorías Disponibles usa summary.active (7), no summary.total (9).
+    expect(categorySummary.total).not.toBe(categorySummary.active);
+    expect(cards.map((card) => card.value)).toEqual([17, 16, 1, 7]);
     expect(cards.map((card) => card.label)).toEqual([
       'Total Productos',
       'Productos Activos',
@@ -245,7 +247,7 @@ describe('ProductListComponent', () => {
     });
     expectProductsRequest().flush(pagedResult);
 
-    expect(component['metricsCards']().map((card) => card.value)).toEqual([18, 17, 1, 9]);
+    expect(component['metricsCards']().map((card) => card.value)).toEqual([18, 17, 1, 7]);
 
     // Cambiar estado: confirmación + PATCH exitoso recargan listado y summary.
     confirm.mockReturnValue(of(true));
@@ -264,7 +266,7 @@ describe('ProductListComponent', () => {
     });
     expectProductsRequest().flush(pagedResult);
 
-    expect(component['metricsCards']().map((card) => card.value)).toEqual([18, 16, 2, 9]);
+    expect(component['metricsCards']().map((card) => card.value)).toEqual([18, 16, 2, 7]);
     expect(component['filterTabs']().map((tab) => tab.label)).toEqual([
       'Todos (18)',
       'Activos (16)',
