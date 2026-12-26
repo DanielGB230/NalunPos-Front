@@ -22,8 +22,13 @@ import {
   sessionExpiredInterceptor,
   sessionRefreshInterceptor,
   AuthService,
+  SESSION_CHANGED,
 } from '@nalunpos/shared/auth';
-import { correlationIdInterceptor, errorInterceptor } from '@nalunpos/shared/data-access';
+import {
+  correlationIdInterceptor,
+  errorInterceptor,
+  TenantSettingsApiService,
+} from '@nalunpos/shared/data-access';
 import { APP_NAV_CONFIG, AUTH_GATEWAY, LOGIN_CONFIG } from '@nalunpos/shared/util';
 import { WEB_NAV_CONFIG } from './core/config/nav.config';
 import { WEB_LOGIN_CONFIG } from './core/config/login.config';
@@ -54,6 +59,16 @@ export const appConfig: ApplicationConfig = {
     { provide: LOGIN_CONFIG, useValue: WEB_LOGIN_CONFIG },
     { provide: APP_ALLOWED_ROLES, useValue: TENANT_ROLES },
     { provide: AUTH_GATEWAY, useExisting: AuthService },
+
+    // Al cambiar la sesión se invalida la caché compartida de configuración del tenant.
+    {
+      provide: SESSION_CHANGED,
+      multi: true,
+      useFactory: () => {
+        const tenantSettingsApi = inject(TenantSettingsApiService);
+        return () => tenantSettingsApi.invalidateCache();
+      },
+    },
 
     // Refresh de arranque: restaura la sesión en memoria desde la cookie HttpOnly.
     // Nunca bloquea el arranque si falla (initializeSession completa sin lanzar).

@@ -1,13 +1,12 @@
 import '@angular/compiler';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import type { AuthResponse } from '@nalunpos/shared/auth';
-import { APP_ALLOWED_ROLES, AuthService, TENANT_ROLES } from '@nalunpos/shared/auth';
+import { AuthService } from '@nalunpos/shared/auth';
 import type { CategoryDto, ProductDto } from '@nalunpos/shared/data-access';
 import {
   APP_CONFIG,
@@ -15,8 +14,8 @@ import {
   CategoryApiService,
   ProductApiService,
   TenantSettingsApiService,
-  errorInterceptor,
 } from '@nalunpos/shared/data-access';
+import { appConfig } from '../../../../app.config';
 import { PRODUCT_INITIAL_STOCK_FORBIDDEN_MESSAGE } from '../../utils/product-error.mapper';
 import { ProductFormComponent, type ProductDialogData } from './product-form.component';
 
@@ -60,10 +59,10 @@ describe('ProductFormComponent', () => {
     TestBed.configureTestingModule({
       imports: [ProductFormComponent, MatSnackBarModule],
       providers: [
+        ...appConfig.providers,
         ProductApiService,
         CategoryApiService,
         TenantSettingsApiService,
-        provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         {
           provide: APP_CONFIG,
@@ -73,7 +72,6 @@ describe('ProductFormComponent', () => {
             production: false,
           },
         },
-        { provide: APP_ALLOWED_ROLES, useValue: TENANT_ROLES },
         { provide: Router, useValue: routerMock },
         { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: MatDialogRef, useValue: { close } },
@@ -81,6 +79,11 @@ describe('ProductFormComponent', () => {
     });
 
     httpTesting = TestBed.inject(HttpTestingController);
+    for (const request of httpTesting.match(
+      (req) => req.method === 'POST' && req.url === 'https://api.nalunpos.com/api/v1/auth/refresh',
+    )) {
+      request.flush({}, { status: 401, statusText: 'Unauthorized' });
+    }
   });
 
   afterEach(() => {
@@ -309,7 +312,7 @@ describe('ProductFormComponent', () => {
     expect(secondComponent['baseCurrency']()).toBe('USD');
   });
 
-  it('invalida la configuración del tenant al cerrar sesión y recarga con la nueva sesión', () => {
+  it('invalida la configuración del tenant al cambiar de sesión y vuelve a solicitar la moneda base', () => {
     setDialogData({ categories: [category] });
     loginAs('TenantAdmin', 'tenant-1');
     const fixture = createComponent();
@@ -317,12 +320,9 @@ describe('ProductFormComponent', () => {
     flushTenantSettings('PEN');
     expect(component['baseCurrency']()).toBe('PEN');
 
-    const authService = TestBed.inject(AuthService);
-    authService.logout();
-    httpTesting.expectOne('https://api.nalunpos.com/api/v1/auth/logout').flush(null);
+    loginAs('Cajero', 'tenant-2');
     expect(component['baseCurrency']()).toBe(BASE_CURRENCY_UNAVAILABLE);
 
-    loginAs('Cajero', 'tenant-2');
     const secondFixture = createComponent();
     const secondComponent = secondFixture.componentInstance;
     flushTenantSettings('USD');

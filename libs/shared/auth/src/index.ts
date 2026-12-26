@@ -15,6 +15,8 @@ export {
 } from './models/user-role.model';
 export type { UserRole, PlatformRole, TenantRole } from './models/user-role.model';
 export { APP_ALLOWED_ROLES } from './tokens/app-allowed-roles.token';
+export { SESSION_CHANGED } from './tokens/session-changed.token';
+export type { SessionChangedListener } from './tokens/session-changed.token';
 
 // Contratos de autenticación
 export type { LoginRequest, AuthResponse } from './interfaces/auth.interfaces';

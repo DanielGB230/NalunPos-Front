@@ -3,11 +3,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import type { AppError } from '@nalunpos/shared/data-access';
-import { TenantSettingsApiService } from '@nalunpos/shared/data-access';
 import { Subject, of, throwError } from 'rxjs';
 import type { AuthResponse, LoginRequest } from '../interfaces/auth.interfaces';
 import { TENANT_ROLES } from '../models/user-role.model';
 import { APP_ALLOWED_ROLES } from '../tokens/app-allowed-roles.token';
+import { SESSION_CHANGED } from '../tokens/session-changed.token';
 import { AuthApiClient } from './auth-api.client';
 import { AuthService } from './auth.service';
 import { SessionRefreshCoordinator } from './session-refresh.coordinator';
@@ -17,7 +17,7 @@ describe('AuthService', () => {
   let authApiMock: { login: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn> };
   let coordinatorMock: { refresh: ReturnType<typeof vi.fn> };
   let routerMock: { navigate: ReturnType<typeof vi.fn> };
-  let tenantSettingsMock: { invalidateCache: ReturnType<typeof vi.fn> };
+  let sessionChangedListener: ReturnType<typeof vi.fn>;
 
   const mockSuperAdminResponse: AuthResponse = {
     token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-jwt-token',
@@ -55,9 +55,7 @@ describe('AuthService', () => {
       navigate: vi.fn().mockResolvedValue(true),
     };
 
-    tenantSettingsMock = {
-      invalidateCache: vi.fn(),
-    };
+    sessionChangedListener = vi.fn();
 
     TestBed.configureTestingModule({
       providers: [
@@ -65,7 +63,7 @@ describe('AuthService', () => {
         { provide: AuthApiClient, useValue: authApiMock },
         { provide: SessionRefreshCoordinator, useValue: coordinatorMock },
         { provide: Router, useValue: routerMock },
-        { provide: TenantSettingsApiService, useValue: tenantSettingsMock },
+        { provide: SESSION_CHANGED, useValue: sessionChangedListener, multi: true },
       ],
     });
 
@@ -465,7 +463,6 @@ describe('AuthService', () => {
         { provide: SessionRefreshCoordinator, useValue: coordinatorMock },
         { provide: Router, useValue: routerMock },
         { provide: APP_ALLOWED_ROLES, useValue: TENANT_ROLES },
-        { provide: TenantSettingsApiService, useValue: tenantSettingsMock },
       ],
     });
     const scopedService = TestBed.inject(AuthService);
@@ -481,44 +478,44 @@ describe('AuthService', () => {
     expect(scopedService.hasValidAppSession()).toBe(true);
   });
 
-  it('debe invalidar la cache de configuracion del tenant al iniciar y cerrar sesion', () => {
+  it('debe notificar a los listeners cuando inicia y cierra sesion', () => {
     authApiMock.login.mockReturnValue(of(mockTenantCajeroResponse));
     service.login({ email: 'cajero@empresa.com', password: 'pwd' }).subscribe();
-    expect(tenantSettingsMock.invalidateCache).toHaveBeenCalledTimes(1);
+    expect(sessionChangedListener).toHaveBeenCalledTimes(1);
 
-    tenantSettingsMock.invalidateCache.mockClear();
+    sessionChangedListener.mockClear();
     service.logout();
-    expect(tenantSettingsMock.invalidateCache).toHaveBeenCalledTimes(1);
+    expect(sessionChangedListener).toHaveBeenCalledTimes(1);
   });
 
-  it('no debe invalidar cache en refresh de la misma sesion pero si al cambiar de tenant', () => {
+  it('no debe notificar en refresh de la misma sesion pero si al cambiar de tenant', () => {
     authApiMock.login.mockReturnValue(of(mockTenantCajeroResponse));
     service.login({ email: 'cajero@empresa.com', password: 'pwd' }).subscribe();
-    tenantSettingsMock.invalidateCache.mockClear();
+    sessionChangedListener.mockClear();
 
     coordinatorMock.refresh.mockReturnValue(
       of({ ...mockTenantCajeroResponse, token: 'refreshed-token' }),
     );
     service.refreshSession().subscribe();
-    expect(tenantSettingsMock.invalidateCache).not.toHaveBeenCalled();
+    expect(sessionChangedListener).not.toHaveBeenCalled();
 
     coordinatorMock.refresh.mockReturnValue(
       of({ ...mockTenantCajeroResponse, tenantId: 'tenant-enterprise-02' }),
     );
     service.refreshSession().subscribe();
-    expect(tenantSettingsMock.invalidateCache).toHaveBeenCalledTimes(1);
+    expect(sessionChangedListener).toHaveBeenCalledTimes(1);
   });
 
-  it('debe invalidar cache cuando initializeSession limpia una sesion existente', () => {
+  it('debe notificar cuando initializeSession limpia una sesion existente', () => {
     authApiMock.login.mockReturnValue(of(mockTenantCajeroResponse));
     service.login({ email: 'cajero@empresa.com', password: 'pwd' }).subscribe();
-    tenantSettingsMock.invalidateCache.mockClear();
+    sessionChangedListener.mockClear();
 
     coordinatorMock.refresh.mockReturnValue(throwError(() => new Error('refresh failed')));
     service.initializeSession().subscribe();
 
     expect(service.currentUser()).toBeNull();
-    expect(tenantSettingsMock.invalidateCache).toHaveBeenCalledTimes(1);
+    expect(sessionChangedListener).toHaveBeenCalledTimes(1);
   });
 
   it('debe exponer canAdjustStock segun el rol canonico de forma fail-closed', () => {

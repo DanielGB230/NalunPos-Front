@@ -9,7 +9,6 @@
 import { Injectable, computed, inject, signal, type Signal } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AppError } from '@nalunpos/shared/data-access';
-import { TenantSettingsApiService } from '@nalunpos/shared/data-access';
 import { AUTH_ERROR_CODES } from '@nalunpos/shared/util';
 import { EMPTY, catchError, map, of, switchMap, throwError, type Observable } from 'rxjs';
 import type { AuthResponse, LoginRequest } from '../interfaces/auth.interfaces';
@@ -17,6 +16,7 @@ import { TENANT_PERMISSION_CODES, roleHasPermission } from '../models/tenant-per
 import { isRoleTenantCoherent, isUserRole, type UserRole } from '../models/user-role.model';
 import { UserSession } from '../models/user-session.model';
 import { APP_ALLOWED_ROLES } from '../tokens/app-allowed-roles.token';
+import { SESSION_CHANGED } from '../tokens/session-changed.token';
 import { AuthApiClient } from './auth-api.client';
 import { SessionRefreshCoordinator } from './session-refresh.coordinator';
 
@@ -26,7 +26,7 @@ export class AuthService {
   private readonly sessionRefresh = inject(SessionRefreshCoordinator);
   private readonly router = inject(Router);
   private readonly allowedRoles = inject(APP_ALLOWED_ROLES, { optional: true });
-  private readonly tenantSettingsApi = inject(TenantSettingsApiService);
+  private readonly sessionChangedListeners = inject(SESSION_CHANGED, { optional: true }) ?? [];
 
   // ─── Estado de la sesión (Signal-First, solo memoria) ─────────────────────
   private readonly _currentUser = signal<UserSession | null>(null);
@@ -160,7 +160,9 @@ export class AuthService {
       return;
     }
 
-    this.tenantSettingsApi.invalidateCache();
+    for (const listener of this.sessionChangedListeners) {
+      listener();
+    }
   }
 
   // ─── Privados ──────────────────────────────────────────────────────────────
