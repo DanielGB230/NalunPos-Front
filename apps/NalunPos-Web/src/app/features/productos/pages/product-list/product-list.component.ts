@@ -57,6 +57,8 @@ export class ProductListComponent implements OnInit {
   protected readonly pageSize = this.store.pageSize;
   protected readonly pageIndex = this.store.pageIndex;
   protected readonly searchTerm = this.store.searchTerm;
+  protected readonly createdFromLocal = this.store.createdFromLocal;
+  protected readonly createdToLocal = this.store.createdToLocal;
   protected readonly isLoading = this.store.isLoading;
   protected readonly errorMessage = this.store.errorMessage;
   protected readonly selectedStatusFilter = this.store.selectedStatusFilter;
@@ -93,6 +95,14 @@ export class ProductListComponent implements OnInit {
 
   protected onSearchChange(term: string): void {
     this.store.onSearchChange(term);
+  }
+
+  protected onCreatedFromChange(localDate: string): void {
+    this.store.onCreatedFromChange(localDate);
+  }
+
+  protected onCreatedToChange(localDate: string): void {
+    this.store.onCreatedToChange(localDate);
   }
 
   protected onPageChange(event: PageEvent): void {

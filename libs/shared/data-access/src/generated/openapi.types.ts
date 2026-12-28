@@ -4097,10 +4097,19 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description Término de búsqueda por nombre, SKU, descripción o marca (máximo 100 caracteres). Los caracteres % y _ se buscan literalmente. */
           SearchTerm?: string;
+          /** @description Categoría exacta del producto. */
           CategoryId?: string;
+          /** @description Estado exacto del producto: true (activos) o false (inactivos). */
           IsActive?: boolean;
+          /** @description Límite inferior inclusivo del rango de creación: CreatedAtUtc >= createdFrom. Instante UTC con offset explícito (por ejemplo, 2026-01-01T00:00:00Z). */
+          CreatedFrom?: string;
+          /** @description Límite superior EXCLUSIVO del rango de creación: CreatedAtUtc < createdTo. Instante UTC con offset explícito (por ejemplo, 2026-02-01T00:00:00Z). Para un día local completo, envía el inicio del día siguiente. Si createdFrom > createdTo devuelve 400 con code Product.InvalidDateRange. */
+          CreatedTo?: string;
+          /** @description Página solicitada (>= 1). Fuera de rango devuelve 400 con code Product.PageNumberOutOfRange. */
           PageNumber?: number | string;
+          /** @description Tamaño de página entre 1 y 100. Fuera de rango devuelve 400 con code Product.PageSizeOutOfRange. */
           PageSize?: number | string;
         };
         header?: never;

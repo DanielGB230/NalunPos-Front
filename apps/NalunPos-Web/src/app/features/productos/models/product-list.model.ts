@@ -47,6 +47,16 @@ export function toProductCategoryIdFilter(categoryId: string): string | undefine
   return categoryId === ALL_FILTER_VALUE ? undefined : categoryId;
 }
 
+/** Indica si ambos días locales están definidos y `Desde` es posterior a `Hasta`. */
+export function hasInvertedProductCreatedRange(
+  createdFromLocal: string,
+  createdToLocal: string,
+): boolean {
+  return (
+    createdFromLocal.length > 0 && createdToLocal.length > 0 && createdFromLocal > createdToLocal
+  );
+}
+
 export function toProductRows(
   products: readonly ProductDto[],
   categories: readonly CategoryDto[],

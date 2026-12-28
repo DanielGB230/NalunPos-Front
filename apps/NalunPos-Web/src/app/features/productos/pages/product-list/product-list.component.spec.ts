@@ -299,8 +299,20 @@ describe('ProductListComponent', () => {
 
     expect(component['drawerConfig']).toBeTypeOf('function');
     const config = component['drawerConfig']();
-    expect(config.sections.map((section) => section.label)).toEqual(['Estado', 'Categoría']);
-    expect(config.sections.map((section) => section.type)).toEqual(['select', 'select']);
+    expect(config.sections.map((section) => section.label)).toEqual([
+      'Estado',
+      'Categoría',
+      'Fecha de alta',
+    ]);
+    expect(config.sections.map((section) => section.type)).toEqual([
+      'select',
+      'select',
+      'date-range',
+    ]);
+    expect(config.sections[2]?.dateRangeConfig).toEqual({
+      fromLabel: 'Desde',
+      toLabel: 'Hasta',
+    });
 
     const [statusSection, categorySection] = config.sections;
     expect(statusSection?.selectOptions?.map(({ label, value }) => ({ label, value }))).toEqual([
@@ -461,6 +473,50 @@ describe('ProductListComponent', () => {
     expect(component['products']()).not.toContain(activeProduct);
     expect(component['products']()).not.toContain(rejectedProduct);
     expect(component['isLoading']()).toBe(false);
+  });
+
+  it('envía el rango de creación en UTC, bloquea un rango invertido y Limpiar todo quita las fechas', () => {
+    const fixture = TestBed.createComponent(ProductListComponent);
+    fixture.detectChanges();
+    flushInitialLoad();
+    const component = fixture.componentInstance;
+
+    const sameDay = '2026-05-10';
+    const expectedCreatedFrom = new Date(2026, 4, 10, 0, 0, 0, 0).toISOString();
+    const expectedCreatedTo = new Date(2026, 4, 11, 0, 0, 0, 0).toISOString();
+
+    component['onCreatedFromChange'](sameDay);
+    const fromOnlyRequest = expectProductsRequest(
+      (params) => params.get('createdFrom') === expectedCreatedFrom && !params.has('createdTo'),
+    );
+    expect(component['pageIndex']()).toBe(0);
+    fromOnlyRequest.flush(pagedResult);
+
+    component['onCreatedToChange'](sameDay);
+    const sameDayRequest = expectProductsRequest(
+      (params) =>
+        params.get('createdFrom') === expectedCreatedFrom &&
+        params.get('createdTo') === expectedCreatedTo &&
+        params.get('pageNumber') === '1',
+    );
+    expect(component['createdFromLocal']()).toBe(sameDay);
+    expect(component['createdToLocal']()).toBe(sameDay);
+    expect(component['activeFilterCount']()).toBe(2);
+    sameDayRequest.flush(pagedResult);
+
+    component['onCreatedFromChange']('2026-05-20');
+    httpTesting.expectNone((request) => request.method === 'GET' && request.url === productsUrl);
+    expect(notifications.warning).toHaveBeenCalledTimes(1);
+
+    component['clearFilters']();
+    expect(component['createdFromLocal']()).toBe('');
+    expect(component['createdToLocal']()).toBe('');
+    expect(component['activeFilterCount']()).toBe(0);
+    const clearedRequest = expectProductsRequest(
+      (params) =>
+        params.get('pageNumber') === '1' && !params.has('createdFrom') && !params.has('createdTo'),
+    );
+    clearedRequest.flush(pagedResult);
   });
 
   it('un error del listado no deja muerto el flujo reactivo', () => {

@@ -11,6 +11,8 @@ import {
 export const PRODUCT_DRAWER_STATUS_SECTION = 'Estado';
 /** Etiqueta de la sección del drawer que emite selecciones de categoría. */
 export const PRODUCT_DRAWER_CATEGORY_SECTION = 'Categoría';
+/** Etiqueta de la sección del drawer para el rango de creación. */
+export const PRODUCT_DRAWER_CREATED_SECTION = 'Fecha de alta';
 
 export function buildProductListDrawerConfig(
   categories: readonly CategoryDto[],
@@ -39,6 +41,11 @@ export function buildProductListDrawerConfig(
             value: category.id,
           })),
         ],
+      },
+      {
+        label: PRODUCT_DRAWER_CREATED_SECTION,
+        type: 'date-range',
+        dateRangeConfig: { fromLabel: 'Desde', toLabel: 'Hasta' },
       },
     ],
   };

@@ -24,6 +24,7 @@ import type {
 } from '@nalunpos/shared/data-access';
 import { CategoryApiService, ProductApiService } from '@nalunpos/shared/data-access';
 import { NotificationService } from '@nalunpos/shared/ui';
+import { toUtcStartOfLocalDay, toUtcStartOfNextLocalDay } from '@nalunpos/shared/util';
 import {
   PRODUCT_DRAWER_CATEGORY_SECTION,
   PRODUCT_DRAWER_STATUS_SECTION,
@@ -32,6 +33,7 @@ import {
 } from '../models/product-list-drawer.model';
 import {
   ALL_FILTER_VALUE,
+  hasInvertedProductCreatedRange,
   isProductStatusFilter,
   toProductCategoryIdFilter,
   toProductIsActiveFilter,
@@ -78,17 +80,21 @@ export class ProductListStore {
   readonly pageSize = signal(10);
   readonly pageIndex = signal(0);
   readonly searchTerm = signal('');
+  readonly createdFromLocal = signal('');
+  readonly createdToLocal = signal('');
   readonly isLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly selectedStatusFilter = signal<ProductStatusFilter>(ALL_FILTER_VALUE);
   readonly selectedCategoryId = signal<string>(ALL_FILTER_VALUE);
 
-  /** Número real de filtros activos: búsqueda, estado y categoría. */
+  /** Número real de filtros activos: búsqueda, estado, categoría y fechas de alta. */
   readonly activeFilterCount = computed(() => {
     let count = 0;
     if (this.searchTerm().trim().length > 0) count += 1;
     if (this.selectedStatusFilter() !== ALL_FILTER_VALUE) count += 1;
     if (this.selectedCategoryId() !== ALL_FILTER_VALUE) count += 1;
+    if (this.createdFromLocal()) count += 1;
+    if (this.createdToLocal()) count += 1;
     return count;
   });
 
@@ -129,23 +135,37 @@ export class ProductListStore {
     )
       .pipe(
         tap(() => {
-          this.isLoading.set(true);
           this.errorMessage.set(null);
+          if (this.hasInvertedCreatedRange()) {
+            this.isLoading.set(false);
+            this.notification.warning(
+              'La fecha "Desde" no puede ser posterior a la fecha "Hasta".',
+              'Rango de fechas inválido',
+            );
+            return;
+          }
+          this.isLoading.set(true);
         }),
-        switchMap(() =>
-          this.productApiService
+        switchMap(() => {
+          if (this.hasInvertedCreatedRange()) {
+            return EMPTY;
+          }
+
+          return this.productApiService
             .getProducts(
               this.pageIndex() + 1,
               this.pageSize(),
               this.searchTerm(),
               toProductCategoryIdFilter(this.selectedCategoryId()),
               toProductIsActiveFilter(this.selectedStatusFilter()),
+              toUtcStartOfLocalDay(this.createdFromLocal()),
+              toUtcStartOfNextLocalDay(this.createdToLocal()),
             )
             .pipe(
               map((result): ProductListLoadOutcome => ({ result, error: null })),
               catchError((error: AppError) => of<ProductListLoadOutcome>({ result: null, error })),
-            ),
-        ),
+            );
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(({ result, error }: ProductListLoadOutcome) => {
@@ -226,6 +246,18 @@ export class ProductListStore {
     this.searchTrigger$.next();
   }
 
+  onCreatedFromChange(localDate: string): void {
+    this.createdFromLocal.set(localDate);
+    this.pageIndex.set(0);
+    this.loadProducts();
+  }
+
+  onCreatedToChange(localDate: string): void {
+    this.createdToLocal.set(localDate);
+    this.pageIndex.set(0);
+    this.loadProducts();
+  }
+
   setPage(pageIndex: number, pageSize: number): void {
     this.pageIndex.set(pageIndex);
     this.pageSize.set(pageSize);
@@ -255,6 +287,8 @@ export class ProductListStore {
 
   clearFilters(): void {
     this.searchTerm.set('');
+    this.createdFromLocal.set('');
+    this.createdToLocal.set('');
     this.selectedStatusFilter.set(ALL_FILTER_VALUE);
     this.selectedCategoryId.set(ALL_FILTER_VALUE);
     this.pageIndex.set(0);
@@ -267,6 +301,10 @@ export class ProductListStore {
     } else if (event.section === PRODUCT_DRAWER_CATEGORY_SECTION) {
       this.setCategoryFilter(event.value);
     }
+  }
+
+  private hasInvertedCreatedRange(): boolean {
+    return hasInvertedProductCreatedRange(this.createdFromLocal(), this.createdToLocal());
   }
 
   changeProductStatus(product: ProductDto, newStatus: boolean): void {

@@ -28,6 +28,8 @@ export class ProductApiService {
     searchTerm?: string,
     categoryId?: string,
     isActive?: boolean,
+    createdFrom?: string,
+    createdTo?: string,
   ): Observable<PagedResult<ProductDto>> {
     let params = new HttpParams()
       .set('pageNumber', pageNumber.toString())
@@ -41,6 +43,12 @@ export class ProductApiService {
     }
     if (isActive !== undefined && isActive !== null) {
       params = params.set('isActive', isActive.toString());
+    }
+    if (createdFrom) {
+      params = params.set('createdFrom', createdFrom);
+    }
+    if (createdTo) {
+      params = params.set('createdTo', createdTo);
     }
 
     return this.http.get<PagedResult<ProductDto>>(this.endpoint, { params });
