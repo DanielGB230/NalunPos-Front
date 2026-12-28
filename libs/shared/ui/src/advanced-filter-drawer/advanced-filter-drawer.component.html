@@ -1,6 +1,6 @@
 <!-- AdvancedFilterDrawerComponent — @nalunpos/shared/ui -->
 <!-- Template: 100% Tailwind CSS — sin SCSS, sin styleUrls -->
-@if (isOpen) {
+@if (isOpen()) {
   <!-- Backdrop: oscurece el área de trabajo al abrir el drawer -->
   <div
     class="absolute inset-0 bg-[#161B2D]/20 z-20 transition-opacity cursor-pointer"
@@ -31,8 +31,8 @@
           </svg>
         </div>
         <div>
-          <h3 class="font-display font-bold text-sm text-[#161B2D]">{{ config.title }}</h3>
-          <span class="text-[11px] text-[#605596] font-mono">{{ resultCount }} {{ resultLabel }} encontrados</span>
+          <h3 class="font-display font-bold text-sm text-[#161B2D]">{{ config().title }}</h3>
+          <span class="text-[11px] text-[#605596] font-mono">{{ resultCount() }} {{ resultLabel() }} encontrados</span>
         </div>
       </div>
 
@@ -58,9 +58,12 @@
       </div>
     </div>
 
+    <!-- ── Chips de filtros activos: fuera del cuerpo desplazable ── -->
+    <ui-active-filter-chips [chips]="activeChips()" (removed)="onChipRemoved($event)" />
+
     <!-- ── Cuerpo Desplazable ── -->
     <div class="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar overscroll-contain">
-      @for (section of config.sections; track section.label) {
+      @for (section of config().sections; track section.label) {
         <!-- Sección: Checkboxes -->
         @if (section.type === 'checkboxes') {
           <div class="space-y-2.5">
@@ -75,7 +78,12 @@
             <div class="grid grid-cols-2 gap-2">
               @for (opt of section.options; track opt.value) {
                 <label [class]="getOptionContainerClass(opt.colorVariant)">
-                  <input type="checkbox" [checked]="opt.checked" [class]="getCheckboxClass(opt.colorVariant)" />
+                  <input
+                    type="checkbox"
+                    [checked]="opt.checked ?? false"
+                    [class]="getCheckboxClass(opt.colorVariant)"
+                    (change)="onCheckboxChange(section.label, opt.value, $event)"
+                  />
                   <span [class]="getOptionLabelClass(opt.colorVariant)">{{ opt.label }}</span>
                 </label>
               }
@@ -94,7 +102,7 @@
             </label>
             <select
               [id]="'filter-select-' + section.label"
-              [value]="selectValues[section.label] ?? ''"
+              [value]="selectValues()[section.label] ?? ''"
               (change)="onSelectChange(section.label, $event)"
               class="w-full text-xs font-mono py-2 pl-3 pr-8 rounded-xl bg-white/80 border border-[#DEDAF4] focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/40 text-[#161B2D]"
             >
@@ -116,7 +124,8 @@
                 {{ section.label }}
               </label>
               <span class="font-mono text-[#161B2D] font-bold">
-                &gt; {{ section.rangeConfig.defaultValue ?? section.rangeConfig.min }} {{ section.rangeConfig.unit }}
+                &gt; {{ section.rangeConfig.value ?? section.rangeConfig.defaultValue ?? section.rangeConfig.min }}
+                {{ section.rangeConfig.unit }}
               </span>
             </div>
             <input
@@ -125,8 +134,9 @@
               [min]="section.rangeConfig.min"
               [max]="section.rangeConfig.max"
               [step]="section.rangeConfig.step ?? 1"
-              [value]="section.rangeConfig.defaultValue ?? section.rangeConfig.min"
+              [value]="section.rangeConfig.value ?? section.rangeConfig.defaultValue ?? section.rangeConfig.min"
               class="w-full mrr-slider"
+              (input)="onRangeChange(section.label, $event)"
             />
             @if (section.rangeConfig.ticks?.length) {
               <div class="flex justify-between text-[10px] text-[#605596] font-mono">
@@ -151,7 +161,7 @@
                 </span>
                 <input
                   type="date"
-                  [value]="dateFrom"
+                  [value]="dateFrom()"
                   (change)="onDateFromChange($event)"
                   class="w-full text-xs font-mono py-2 px-3 rounded-xl bg-white/80 border border-[#DEDAF4] focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/40 text-[#161B2D]"
                 />
@@ -162,7 +172,7 @@
                 </span>
                 <input
                   type="date"
-                  [value]="dateTo"
+                  [value]="dateTo()"
                   (change)="onDateToChange($event)"
                   class="w-full text-xs font-mono py-2 px-3 rounded-xl bg-white/80 border border-[#DEDAF4] focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/40 text-[#161B2D]"
                 />

@@ -16,6 +16,10 @@ export const PRODUCT_DRAWER_CREATED_SECTION = 'Fecha de alta';
 
 export function buildProductListDrawerConfig(
   categories: readonly CategoryDto[],
+  selectedStatusFilter: ProductStatusFilter,
+  selectedCategoryId: string,
+  createdFromLocal: string,
+  createdToLocal: string,
 ): FilterDrawerConfig {
   return {
     title: 'Filtros Avanzados',
@@ -28,6 +32,7 @@ export function buildProductListDrawerConfig(
           ...PRODUCT_STATUSES.map((status) => ({
             label: PRODUCT_STATUS_LABELS[status],
             value: status,
+            ...(selectedStatusFilter === status ? { selected: true } : {}),
           })),
         ],
       },
@@ -39,13 +44,19 @@ export function buildProductListDrawerConfig(
           ...categories.map((category) => ({
             label: category.name,
             value: category.id,
+            ...(selectedCategoryId === category.id ? { selected: true } : {}),
           })),
         ],
       },
       {
         label: PRODUCT_DRAWER_CREATED_SECTION,
         type: 'date-range',
-        dateRangeConfig: { fromLabel: 'Desde', toLabel: 'Hasta' },
+        dateRangeConfig: {
+          fromLabel: 'Desde',
+          toLabel: 'Hasta',
+          ...(createdFromLocal ? { from: createdFromLocal } : {}),
+          ...(createdToLocal ? { to: createdToLocal } : {}),
+        },
       },
     ],
   };

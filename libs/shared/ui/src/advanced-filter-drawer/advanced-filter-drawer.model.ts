@@ -39,6 +39,8 @@ export interface RangeConfig {
   step?: number;
   /** Valor inicial del slider */
   defaultValue?: number;
+  /** Valor activo actual del slider; si está definido se refleja como chip */
+  value?: number;
   /** Unidad de medida (ej: "GB", "USD", "ms") */
   unit: string;
   /** Etiquetas de los extremos del slider */
@@ -51,6 +53,10 @@ export interface DateRangeConfig {
   fromLabel: string;
   /** Etiqueta del límite superior (exclusivo) */
   toLabel: string;
+  /** Día local activo (YYYY-MM-DD) del límite inferior */
+  from?: string;
+  /** Día local activo (YYYY-MM-DD) del límite superior */
+  to?: string;
 }
 
 /** Sección individual del drawer de filtros */
@@ -80,4 +86,28 @@ export interface FilterDrawerConfig {
   title: string;
   /** Secciones de filtros a renderizar */
   sections: FilterSection[];
+}
+
+/** Chip derivado de un filtro activo de la configuración del drawer. */
+export interface ActiveFilterChip {
+  /** Identificador único del chip dentro del drawer */
+  key: string;
+  /** Etiqueta de la sección que originó el filtro */
+  sectionId: string;
+  /** Etiqueta legible del filtro o límite (ej: "Estado", "Desde") */
+  label: string;
+  /** Valor legible en español (nunca valor técnico ni timestamp ISO) */
+  value: string;
+  /** Identificador del ítem: opción de checkbox o límite de date-range */
+  itemValue?: string;
+}
+
+/** Acción de limpieza asociada a la sección de un chip removido. */
+export interface FilterChipRemoval {
+  /** Etiqueta de la sección que originó el chip */
+  sectionId: string;
+  /** Tipo de sección para despachar la limpieza correspondiente */
+  kind: FilterSectionType;
+  /** Identificador del ítem a limpiar (opción de checkbox o límite de date-range) */
+  itemValue?: string;
 }

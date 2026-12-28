@@ -184,7 +184,7 @@ export class WarehouseListComponent implements OnInit {
         note: 'Selección múltiple',
         options: [
           { label: 'Todos', value: 'all', checked: true },
-          { label: 'Activos', value: 'active', checked: true, colorVariant: 'blue' },
+          { label: 'Activos', value: 'active', colorVariant: 'blue' },
           { label: 'Inactivos', value: 'inactive', colorVariant: 'orchid' },
         ],
       },
@@ -193,7 +193,7 @@ export class WarehouseListComponent implements OnInit {
         type: 'select',
         selectOptions: [
           { label: 'Nombre (A-Z)', value: 'name' },
-          { label: 'Predeterminado Primero', value: 'default', selected: true },
+          { label: 'Predeterminado Primero', value: 'default' },
         ],
       },
     ],

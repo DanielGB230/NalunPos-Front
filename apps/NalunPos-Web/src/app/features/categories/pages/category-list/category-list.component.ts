@@ -213,27 +213,38 @@ export class CategoryListComponent implements OnInit {
   });
 
   // ── Drawer avanzado: estado + fecha de alta (todo server-side) ──
-  protected readonly drawerConfig = computed<FilterDrawerConfig>(() => ({
-    title: 'Filtros Avanzados',
-    sections: [
-      {
-        label: STATUS_SECTION,
-        type: 'select',
-        selectOptions: [
-          { label: 'Todos los estados', value: 'all' },
-          ...CATEGORY_STATUSES.map((status) => ({
-            label: this.statusLabels[status],
-            value: status,
-          })),
-        ],
-      },
-      {
-        label: 'Fecha de alta',
-        type: 'date-range',
-        dateRangeConfig: { fromLabel: 'Desde', toLabel: 'Hasta' },
-      },
-    ],
-  }));
+  protected readonly drawerConfig = computed<FilterDrawerConfig>(() => {
+    const status = this.selectedStatusFilter();
+    const createdFrom = this.createdFromLocal();
+    const createdTo = this.createdToLocal();
+    return {
+      title: 'Filtros Avanzados',
+      sections: [
+        {
+          label: STATUS_SECTION,
+          type: 'select',
+          selectOptions: [
+            { label: 'Todos los estados', value: 'all' },
+            ...CATEGORY_STATUSES.map((item) => ({
+              label: this.statusLabels[item],
+              value: item,
+              ...(status === item ? { selected: true } : {}),
+            })),
+          ],
+        },
+        {
+          label: 'Fecha de alta',
+          type: 'date-range',
+          dateRangeConfig: {
+            fromLabel: 'Desde',
+            toLabel: 'Hasta',
+            ...(createdFrom ? { from: createdFrom } : {}),
+            ...(createdTo ? { to: createdTo } : {}),
+          },
+        },
+      ],
+    };
+  });
 
   protected readonly drawerSelectValues = computed<Readonly<Record<string, string>>>(() => ({
     [STATUS_SECTION]: this.selectedStatusFilter(),

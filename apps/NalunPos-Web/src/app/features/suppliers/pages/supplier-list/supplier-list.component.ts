@@ -154,7 +154,7 @@ export class SupplierListComponent implements OnInit {
         note: 'Selección múltiple',
         options: [
           { label: 'Todos', value: 'all', checked: true },
-          { label: 'Activos', value: 'active', checked: true, colorVariant: 'blue' },
+          { label: 'Activos', value: 'active', colorVariant: 'blue' },
           { label: 'Inactivos', value: 'inactive', colorVariant: 'orchid' },
         ],
       },
@@ -164,7 +164,7 @@ export class SupplierListComponent implements OnInit {
         selectOptions: [
           { label: 'Razón Social (A-Z)', value: 'name' },
           { label: 'RUC / Tax ID', value: 'taxId' },
-          { label: 'Fecha de Registro (Más reciente)', value: 'date-desc', selected: true },
+          { label: 'Fecha de Registro (Más reciente)', value: 'date-desc' },
         ],
       },
     ],

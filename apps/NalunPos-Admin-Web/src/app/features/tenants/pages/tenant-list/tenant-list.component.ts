@@ -244,35 +244,48 @@ export class TenantListComponent implements OnInit {
   });
 
   // ── Drawer avanzado: estado + fecha de alta + orden (todo server-side) ──
-  protected readonly drawerConfig = computed<FilterDrawerConfig>(() => ({
-    title: 'Filtros Avanzados',
-    sections: [
-      {
-        label: STATUS_SECTION,
-        type: 'select',
-        selectOptions: [
-          { label: 'Todos los estados', value: 'all' },
-          ...TENANT_STATUSES.map((status) => ({
-            label: this.statusLabels[status],
-            value: status,
+  protected readonly drawerConfig = computed<FilterDrawerConfig>(() => {
+    const status = this.selectedStatusFilter();
+    const sort = this.sortOption();
+    const createdFrom = this.createdFromLocal();
+    const createdTo = this.createdToLocal();
+    return {
+      title: 'Filtros Avanzados',
+      sections: [
+        {
+          label: STATUS_SECTION,
+          type: 'select',
+          selectOptions: [
+            { label: 'Todos los estados', value: 'all' },
+            ...TENANT_STATUSES.map((item) => ({
+              label: this.statusLabels[item],
+              value: item,
+              ...(status === item ? { selected: true } : {}),
+            })),
+          ],
+        },
+        {
+          label: SORT_SECTION,
+          type: 'select',
+          selectOptions: (Object.keys(this.sortLabels) as TenantListSort[]).map((item) => ({
+            label: this.sortLabels[item],
+            value: item,
+            ...(sort === item && item !== 'CreatedDesc' ? { selected: true } : {}),
           })),
-        ],
-      },
-      {
-        label: SORT_SECTION,
-        type: 'select',
-        selectOptions: (Object.keys(this.sortLabels) as TenantListSort[]).map((sort) => ({
-          label: this.sortLabels[sort],
-          value: sort,
-        })),
-      },
-      {
-        label: 'Fecha de alta',
-        type: 'date-range',
-        dateRangeConfig: { fromLabel: 'Desde', toLabel: 'Hasta' },
-      },
-    ],
-  }));
+        },
+        {
+          label: 'Fecha de alta',
+          type: 'date-range',
+          dateRangeConfig: {
+            fromLabel: 'Desde',
+            toLabel: 'Hasta',
+            ...(createdFrom ? { from: createdFrom } : {}),
+            ...(createdTo ? { to: createdTo } : {}),
+          },
+        },
+      ],
+    };
+  });
 
   protected readonly drawerSelectValues = computed<Readonly<Record<string, string>>>(() => ({
     [STATUS_SECTION]: this.selectedStatusFilter(),

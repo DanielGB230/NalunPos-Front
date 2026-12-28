@@ -18,7 +18,9 @@ export * from './quick-filter-bar/quick-filter-bar.model';
 export * from './quick-filter-bar/quick-filter-bar.component';
 
 export * from './advanced-filter-drawer/advanced-filter-drawer.model';
+export * from './advanced-filter-drawer/advanced-filter-drawer-chips';
 export * from './advanced-filter-drawer/advanced-filter-drawer.component';
+export * from './active-filter-chips/active-filter-chips.component';
 
 // ── Shell Compartido de Formularios Modales ──
 export * from './form-dialog/form-dialog.component';

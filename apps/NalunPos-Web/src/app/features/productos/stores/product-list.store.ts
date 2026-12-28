@@ -106,7 +106,15 @@ export class ProductListStore {
 
   readonly filterTabs = computed(() => buildProductFilterTabs(this.summary()));
 
-  readonly drawerConfig = computed(() => buildProductListDrawerConfig(this.categories()));
+  readonly drawerConfig = computed(() =>
+    buildProductListDrawerConfig(
+      this.categories(),
+      this.selectedStatusFilter(),
+      this.selectedCategoryId(),
+      this.createdFromLocal(),
+      this.createdToLocal(),
+    ),
+  );
 
   readonly drawerSelectValues = computed<Readonly<Record<string, string>>>(() =>
     buildProductListDrawerSelectValues(this.selectedStatusFilter(), this.selectedCategoryId()),
