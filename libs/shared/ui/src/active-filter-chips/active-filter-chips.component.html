@@ -1,22 +1,24 @@
 <!-- ActiveFilterChipsComponent — @nalunpos/shared/ui -->
 @if (chips().length > 0) {
-  <div class="shrink-0 border-b border-[#DEDAF4] bg-white/30 px-5 py-3 space-y-2">
-    <span class="text-[10px] font-bold uppercase tracking-wider text-[#605596]">
-      {{ heading() }}
-    </span>
-    <div class="flex flex-wrap gap-1.5">
-      @for (chip of chips(); track chip.key) {
-        <button
-          type="button"
-          class="inline-flex items-center gap-1 rounded-full border border-[#ACA0E7]/60 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-[#161B2D] transition hover:border-[#ACA0E7] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ACA0E7] focus-visible:ring-offset-2 cursor-pointer"
-          [attr.aria-label]="'Quitar filtro ' + chip.label + ': ' + chip.value"
-          (click)="removeChip(chip)"
-        >
-          <span class="font-semibold text-[#605596]">{{ chip.label }}:</span>
-          <span>{{ chip.value }}</span>
-          <span aria-hidden="true" class="ml-0.5 text-xs text-[#605596]">×</span>
-        </button>
-      }
+  <div class="shrink-0 bg-white/30 px-5 pt-3">
+    <div class="space-y-2 border-b border-[#DEDAF4] pb-3">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-[#605596]">
+        {{ heading() }}
+      </span>
+      <div class="flex flex-wrap gap-1.5">
+        @for (chip of chips(); track chip.key) {
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-full border border-[#ACA0E7]/60 bg-white/80 px-2.5 py-1 text-xs font-medium text-[#161B2D] transition hover:border-[#ACA0E7] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ACA0E7] focus-visible:ring-offset-2 cursor-pointer"
+            [attr.aria-label]="'Quitar filtro ' + chip.label + ': ' + chip.value"
+            (click)="removeChip(chip)"
+          >
+            <span class="font-semibold text-[#605596]">{{ chip.label }}:</span>
+            <span>{{ chip.value }}</span>
+            <span aria-hidden="true" class="ml-0.5 text-xs text-[#605596]">×</span>
+          </button>
+        }
+      </div>
     </div>
   </div>
 }
