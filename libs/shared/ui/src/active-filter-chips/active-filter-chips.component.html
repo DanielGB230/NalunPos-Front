@@ -9,12 +9,12 @@
         @for (chip of chips(); track chip.key) {
           <button
             type="button"
-            class="inline-flex items-center gap-1 rounded-full border border-[#ACA0E7]/60 bg-white/70 px-2.5 py-1 text-xs font-medium text-[#161B2D] transition hover:border-[#ACA0E7] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ACA0E7] focus-visible:ring-offset-2 cursor-pointer"
+            class="inline-flex items-center gap-1 rounded-full border border-[#ACA0E7]/60 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-[#161B2D] transition hover:border-[#ACA0E7] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ACA0E7] focus-visible:ring-offset-2 cursor-pointer"
             [attr.aria-label]="'Quitar filtro ' + chip.label + ': ' + chip.value"
             (click)="removeChip(chip)"
           >
             <span>{{ chip.value }}</span>
-            <span aria-hidden="true" class="ml-0.5 text-xs text-[#605596]">×</span>
+            <span aria-hidden="true" class="ml-0.5 text-[11px] text-[#605596]">×</span>
           </button>
         }
       </div>
