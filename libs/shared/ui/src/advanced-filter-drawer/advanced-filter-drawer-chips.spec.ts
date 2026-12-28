@@ -138,6 +138,12 @@ describe('AdvancedFilterDrawerComponent chips de filtros activos', () => {
       'Quitar filtro Desde: 01/12/2026',
       'Quitar filtro Hasta: 28/12/2026',
     ]);
+    expect(buttons.map((button) => button.textContent?.replace('×', '').trim())).toEqual([
+      'Activos',
+      'Destacado',
+      '01/12/2026',
+      '28/12/2026',
+    ]);
   });
 
   it('al pulsar un chip emite solo la limpieza exacta de ese filtro sin afectar a los demás', () => {
