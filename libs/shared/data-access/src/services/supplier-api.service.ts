@@ -5,7 +5,9 @@ import { APP_CONFIG } from '../config/app-config.token';
 import type { PagedResult } from '../interfaces/paged-result.interface';
 import type {
   CreateSupplierRequest,
-  Supplier,
+  SupplierDto,
+  SupplierListQuery,
+  SupplierSummaryDto,
   UpdateSupplierRequest,
 } from '../models/supplier.model';
 
@@ -20,36 +22,38 @@ export class SupplierApiService {
     return `${this.config.apiUrl}/api/v1/suppliers`;
   }
 
-  getSuppliers(
-    pageNumber = 1,
-    pageSize = 10,
-    searchTerm?: string,
-    isActive?: boolean,
-  ): Observable<PagedResult<Supplier>> {
+  getSuppliers(query: SupplierListQuery = {}): Observable<PagedResult<SupplierDto>> {
     let params = new HttpParams()
-      .set('pageNumber', pageNumber.toString())
-      .set('pageSize', pageSize.toString());
+      .set('pageNumber', String(query.PageNumber ?? 1))
+      .set('pageSize', String(query.PageSize ?? 10));
 
-    if (searchTerm && searchTerm.trim().length > 0) {
-      params = params.set('searchTerm', searchTerm.trim());
-    }
-    if (isActive !== undefined && isActive !== null) {
-      params = params.set('isActive', isActive.toString());
+    const searchTerm = query.SearchTerm?.trim();
+    if (searchTerm && searchTerm.length > 0) {
+      params = params.set('searchTerm', searchTerm);
     }
 
-    return this.http.get<PagedResult<Supplier>>(this.endpoint, { params });
+    // El filtro de estado se aplica en el servidor: nunca se filtra en el cliente.
+    if (query.IsActive !== undefined) {
+      params = params.set('isActive', String(query.IsActive));
+    }
+
+    return this.http.get<PagedResult<SupplierDto>>(this.endpoint, { params });
   }
 
-  getSupplierById(id: string): Observable<Supplier> {
-    return this.http.get<Supplier>(`${this.endpoint}/${id}`);
+  getSuppliersSummary(): Observable<SupplierSummaryDto> {
+    return this.http.get<SupplierSummaryDto>(`${this.endpoint}/summary`);
   }
 
-  createSupplier(request: CreateSupplierRequest): Observable<Supplier> {
-    return this.http.post<Supplier>(this.endpoint, request);
+  getSupplierById(id: string): Observable<SupplierDto> {
+    return this.http.get<SupplierDto>(`${this.endpoint}/${id}`);
   }
 
-  updateSupplier(id: string, request: UpdateSupplierRequest): Observable<Supplier> {
-    return this.http.patch<Supplier>(`${this.endpoint}/${id}`, request);
+  createSupplier(request: CreateSupplierRequest): Observable<SupplierDto> {
+    return this.http.post<SupplierDto>(this.endpoint, request);
+  }
+
+  updateSupplier(id: string, request: UpdateSupplierRequest): Observable<SupplierDto> {
+    return this.http.patch<SupplierDto>(`${this.endpoint}/${id}`, request);
   }
 
   changeSupplierStatus(id: string, isActive: boolean): Observable<void> {

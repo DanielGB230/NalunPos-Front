@@ -60,7 +60,7 @@ export class PurchaseOrderCreateComponent implements OnInit {
   }
 
   private loadSuppliers(): void {
-    this.supplierApi.getSuppliers(1, 100, undefined, true).subscribe({
+    this.supplierApi.getSuppliers({ PageNumber: 1, PageSize: 100, IsActive: true }).subscribe({
       next: (res) => this.suppliers.set(res.items),
       error: () => this.notification.error('No se pudieron cargar los proveedores.', 'Error'),
     });

@@ -37,6 +37,7 @@ describe('SupplierApiService', () => {
     country: 'Perú',
     isActive: true,
     createdAtUtc: '2026-10-28T12:00:00Z',
+    updatedAtUtc: null,
   };
 
   beforeEach(() => {
@@ -69,9 +70,11 @@ describe('SupplierApiService', () => {
     };
 
     let result: PagedResult<Supplier> | undefined;
-    service.getSuppliers(1, 10, 'global', true).subscribe((data) => {
-      result = data;
-    });
+    service
+      .getSuppliers({ PageNumber: 1, PageSize: 10, SearchTerm: 'global', IsActive: true })
+      .subscribe((data) => {
+        result = data;
+      });
 
     const req = httpTesting.expectOne(
       'https://api.nalunpos.com/api/v1/suppliers?pageNumber=1&pageSize=10&searchTerm=global&isActive=true',

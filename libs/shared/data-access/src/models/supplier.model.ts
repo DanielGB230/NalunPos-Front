@@ -1,24 +1,14 @@
-import type { components } from '../generated/openapi.types';
+import type { components, paths } from '../generated/openapi.types';
 
-export interface Supplier {
-  id: string;
-  name: string;
-  contactName: string;
-  email: string;
-  phone: string;
-  taxId: string;
-  taxCountryCode: string;
-  street: string;
-  city: string;
-  zipCode: string;
-  country: string;
-  isActive: boolean;
-  createdAtUtc: string;
-  updatedAtUtc?: string | null;
-}
-
-export type SupplierDto = Supplier;
-
-// Requests derivados del contrato OpenAPI v1 (ADR 0016).
+// Contratos derivados de OpenAPI v1 (ADR 0016): sin DTOs escritos a mano.
+export type SupplierDto = components['schemas']['SupplierDto'];
+export type Supplier = SupplierDto;
+export type SupplierSummaryDto = components['schemas']['SupplierSummaryDto'];
 export type CreateSupplierRequest = components['schemas']['CreateSupplierRequest'];
 export type UpdateSupplierRequest = components['schemas']['UpdateSupplierRequest'];
+
+// Query del listado derivada del contrato OpenAPI v1:
+// SearchTerm, IsActive, PageNumber y PageSize.
+export type SupplierListQuery = NonNullable<
+  paths['/api/v1/suppliers']['get']['parameters']['query']
+>;

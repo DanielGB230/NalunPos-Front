@@ -5477,9 +5477,13 @@ export interface paths {
     get: {
       parameters: {
         query?: {
+          /** @description Término de búsqueda por nombre, TaxId, contacto o correo (máximo 100 caracteres). Los caracteres %, _ y [ se buscan literalmente. */
           SearchTerm?: string;
+          /** @description Estado exacto del proveedor: true (activos) o false (inactivos). */
           IsActive?: boolean;
+          /** @description Página solicitada (>= 1). Fuera de rango devuelve 400 con code Supplier.PageNumberOutOfRange. */
           PageNumber?: number | string;
+          /** @description Tamaño de página entre 1 y 100. Fuera de rango devuelve 400 con code Supplier.PageSizeOutOfRange. */
           PageSize?: number | string;
         };
         header?: never;
@@ -5497,6 +5501,17 @@ export interface paths {
             'application/json': components['schemas']['PagedResultOfSupplierDto'];
             'text/json': components['schemas']['PagedResultOfSupplierDto'];
             'text/plain': components['schemas']['PagedResultOfSupplierDto'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+            'text/json': components['schemas']['ProblemDetails'];
+            'text/plain': components['schemas']['ProblemDetails'];
           };
         };
         /** @description Unauthorized */
@@ -5596,6 +5611,65 @@ export interface paths {
         };
       };
     };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/suppliers/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SupplierSummaryDto'];
+            'text/json': components['schemas']['SupplierSummaryDto'];
+            'text/plain': components['schemas']['SupplierSummaryDto'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+            'text/json': components['schemas']['ProblemDetails'];
+            'text/plain': components['schemas']['ProblemDetails'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProblemDetails'];
+            'text/json': components['schemas']['ProblemDetails'];
+            'text/plain': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -7609,6 +7683,14 @@ export interface components {
       /** Format: date-time */
       updatedAtUtc: null | string;
       zipCode: string;
+    };
+    SupplierSummaryDto: {
+      /** Format: int32 */
+      active: number | string;
+      /** Format: int32 */
+      inactive: number | string;
+      /** Format: int32 */
+      total: number | string;
     };
     SystemNotificationDto: {
       /** Format: date-time */
