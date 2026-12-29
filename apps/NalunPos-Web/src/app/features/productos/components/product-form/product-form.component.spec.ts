@@ -128,6 +128,52 @@ describe('ProductFormComponent', () => {
     settingsRequest.flush({ baseCurrency });
   }
 
+  it('inicia sin categoría seleccionada aunque existan categorías disponibles', () => {
+    setDialogData({ categories: [category] });
+    loginAs('TenantAdmin');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('MXN');
+
+    expect(component['categories']()).toEqual([category]);
+    expect(component['formModel']().categoryId).toBe('');
+  });
+
+  it('carga las categorías sin seleccionar automáticamente la primera', () => {
+    setDialogData({ categories: [] });
+    loginAs('TenantAdmin');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('MXN');
+
+    const categoriesRequest = httpTesting.expectOne(
+      (req) =>
+        req.method === 'GET' && req.url.startsWith('https://api.nalunpos.com/api/v1/categories'),
+    );
+    categoriesRequest.flush({
+      items: [category],
+      pageNumber: 1,
+      pageSize: 100,
+      totalCount: 1,
+      totalPages: 1,
+      hasPreviousPage: false,
+      hasNextPage: false,
+    });
+
+    expect(component['categories']()).toEqual([category]);
+    expect(component['formModel']().categoryId).toBe('');
+  });
+
+  it('conserva la categoría del producto cuando se edita', () => {
+    setDialogData({ categories: [category], product: createdProduct });
+    loginAs('TenantAdmin');
+    const fixture = createComponent();
+    const component = fixture.componentInstance;
+    flushTenantSettings('MXN');
+
+    expect(component['formModel']().categoryId).toBe(category.id);
+  });
+
   it('crea un producto con unidad, marca y stock inicial en un único POST sin currency', async () => {
     setDialogData({ categories: [category] });
     loginAs('TenantAdmin');

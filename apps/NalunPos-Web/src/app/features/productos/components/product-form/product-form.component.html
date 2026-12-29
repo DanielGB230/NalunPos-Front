@@ -59,15 +59,30 @@
         <span>Categoría</span>
         <span class="text-[10px] text-[#4338CA] font-mono">Requerido</span>
       </label>
-      <select
-        id="product-category"
-        [formField]="categoryIdField"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none"
-      >
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id">{{ category.name }}</option>
-        }
-      </select>
+      <div class="grid grid-cols-1">
+        <select
+          id="product-category"
+          [formField]="categoryIdField"
+          class="peer col-start-1 row-start-1 w-full pl-3 pr-9 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none cursor-pointer forced-colors:appearance-auto"
+        >
+          <option value="" disabled>Seleccione una categoría</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+        <svg
+          class="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-brand-muted peer-disabled:opacity-40 forced-colors:hidden"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </div>
       @if (categories().length === 0) {
         <p class="text-[10px] text-rose-600 font-mono">
           No hay categorías disponibles. Cree una categoría antes de registrar productos.
@@ -85,15 +100,29 @@
           {{ isEditing() ? 'No editable' : 'Requerido' }}
         </span>
       </label>
-      <select
-        id="product-unit-of-measure"
-        [formField]="unitOfMeasureField"
-        class="w-full px-3 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none disabled:bg-purple-soft/30 disabled:text-brand-muted disabled:cursor-not-allowed"
-      >
-        @for (option of unitOfMeasureOptions; track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
-        }
-      </select>
+      <div class="grid grid-cols-1">
+        <select
+          id="product-unit-of-measure"
+          [formField]="unitOfMeasureField"
+          class="peer col-start-1 row-start-1 w-full pl-3 pr-9 py-2.5 text-xs sm:text-sm bg-white/70 border border-purple-soft rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#ACA0E7]/50 focus:border-primary-container text-brand-navy shadow-inner font-semibold appearance-none cursor-pointer disabled:bg-purple-soft/30 disabled:text-brand-muted disabled:cursor-not-allowed forced-colors:appearance-auto"
+        >
+          @for (option of unitOfMeasureOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <svg
+          class="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-brand-muted peer-disabled:opacity-40 forced-colors:hidden"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </div>
     </div>
   </div>
 
@@ -102,6 +131,9 @@
     <div class="space-y-1.5">
       <label for="product-price" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
         Precio de Venta
+        <span class="font-medium normal-case tracking-normal text-[#605596]">
+          (precio final para el cliente en catálogo)
+        </span>
       </label>
       <div class="relative">
         <input
@@ -121,7 +153,10 @@
 
     <div class="space-y-1.5">
       <label for="product-cost" class="text-[11px] font-bold uppercase tracking-wider text-brand-muted">
-        Costo (Opcional)
+        Costo
+        <span class="font-medium normal-case tracking-normal text-[#605596]">
+          (opcional — costo de compra del producto)
+        </span>
       </label>
       <div class="relative">
         <input

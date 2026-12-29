@@ -78,7 +78,7 @@ export class ProductFormComponent {
   protected readonly formModel = signal<ProductFormModel>({
     name: this.data.product?.name ?? '',
     sku: this.data.product?.sku ?? '',
-    categoryId: this.data.product?.categoryId ?? this.data.categories[0]?.id ?? '',
+    categoryId: this.data.product?.categoryId ?? '',
     priceAmount: Number(this.data.product?.priceAmount ?? 0),
     description: this.data.product?.description ?? '',
     barcode: this.data.product?.barcode ?? '',
@@ -129,10 +129,6 @@ export class ProductFormComponent {
       this.categoryApi.getCategories({ PageNumber: 1, PageSize: 100 }).subscribe({
         next: (result) => {
           this.categories.set(result.items);
-          const [firstCategory] = result.items;
-          if (firstCategory && !this.formModel().categoryId) {
-            this.formModel.update((model) => ({ ...model, categoryId: firstCategory.id }));
-          }
         },
         error: () => this.categories.set([]),
       });

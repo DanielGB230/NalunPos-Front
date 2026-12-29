@@ -26,7 +26,7 @@ El archivo `index.html` de producción elimina por completo cualquier mención a
 ```html
 <meta
   http-equiv="Content-Security-Policy"
-  content="default-src 'self'; script-src 'self' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.nalunpos.com; object-src 'none'; base-uri 'self';"
+  content="default-src 'self'; script-src 'self' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://res.cloudinary.com; connect-src 'self' https://api.nalunpos.com; object-src 'none'; base-uri 'self';"
 />
 ```
 
@@ -39,7 +39,7 @@ El archivo `index.html` de producción elimina por completo cualquier mención a
   - El hash SHA-256 determinista `'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='` es indispensable para la carga asíncrona de estilos de Angular CLI (ver sección 3).
 - **`style-src 'self' 'unsafe-inline'`**: Permite estilos compilados y clases utilitarias dinámicas inyectadas por Tailwind CSS v4 y Angular Material M3.
 - **`font-src 'self' data:`**: Todas las tipografías corporativas (Inter, Plus Jakarta Sans, JetBrains Mono, Material Symbols) se alojan de forma autónoma en el bundle (`@fontsource`). Cero dependencias externas en runtime.
-- **`img-src 'self' data: blob:`**: Permite únicamente imágenes del mismo origen, Data-URI (códigos QR / avatares dinámicos) y objetos Blob locales. Se eliminó el comodín genérico `https:` para evitar filtraciones por carga de recursos no autenticados.
+- **`img-src 'self' data: blob: https://res.cloudinary.com`**: Permite imágenes del mismo origen, Data-URI (códigos QR / avatares dinámicos), objetos Blob locales y el origen explícito de Cloudinary usado para activos gráficos como el favicon en `NalunPos-Web` y `NalunPos-Admin-Web`. Se mantiene prohibido el comodín genérico `https:` para evitar filtraciones por carga de recursos de terceros no autorizados.
 - **`connect-src 'self' https://api.nalunpos.com`**: Restringe las llamadas `fetch`, `XMLHttpRequest` y WebSocket estrictamente al origen propio (`'self'`) y al host canónico exacto de la API backend en producción (`https://api.nalunpos.com`). Cero comodines (`*`) y cero orígenes de desarrollo local (`localhost`).
 - **`object-src 'none'`**: Bloquea por completo plugins obsoletos y vectores heredados (Flash, Java, Silverlight).
 - **`base-uri 'self'`**: Previene ataques de inyección de etiquetas `<base href>` manipuladas.
